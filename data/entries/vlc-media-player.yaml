@@ -13,7 +13,7 @@ identifiers:
   - C:\Program Files\VideoLAN\VLC\vlc.exe
 behaviors:
 - id: loads-libvlc
-  title: Trips "Potential Libvlc.DLL Sideloading"
+  title: vlc.exe loads libvlc.dll
   description: >-
     vlc.exe loads libvlc.dll from the VLC install folder. SigmaHQ's "Potential Libvlc.DLL Sideloading" (rule by
     X__Junior) excludes this in a filter_main block; the filter below is that exclusion as full paths, for older
@@ -42,5 +42,5 @@ behaviors:
     The paths need administrator rights to write, so the filter holds against a standard user but not against an
     attacker who already has admin rights. Side-loading campaigns drop vlc.exe with a planted libvlc.dll in user
     folders; keep alerting on libvlc.dll loaded from anywhere else.
-created: &id001 2026-12-09
-modified: *id001
+created: 2026-12-09
+modified: 2026-12-09

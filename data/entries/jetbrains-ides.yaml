@@ -56,11 +56,12 @@ behaviors:
 
     '
 - id: desktop-ini-created-by-uncommon-process
-  title: Trips "Desktop.INI Created by Uncommon Process"
+  title: 7z.exe writes files under …\JetBrains\apps\…
   description: >-
-    SigmaHQ lists JetBrains IDEs as a known false positive of "Desktop.INI Created by Uncommon Process" (rule by
-    Maxime Thiebaut (@0xThiebaut), Tim Shelton (HAWK.IO)) and excludes it in the rule. The filter below is that
-    exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "Desktop.INI Created by Uncommon Process" (rule by Maxime Thiebaut (@0xThiebaut), Tim Shelton (HAWK.IO))
+    fires on this and lists JetBrains IDEs (IntelliJ IDEA, PyCharm, DataGrip and others) as a known false positive.
+    The filter below is the rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built
+    on the same logic.
   looks_like:
   - T1547.009
   seen_in:

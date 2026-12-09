@@ -24,10 +24,10 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_telegram_api_non_browser_access.yml
 behaviors:
 - id: dns-query-to-azurewebsites-net-by-non-browser-process
-  title: Trips "DNS Query To AzureWebsites.NET By Non-Browser Process"
+  title: chrome.exe looks up *.azurewebsites.net
   description: >-
-    SigmaHQ lists Google Chrome as a known false positive of "DNS Query To AzureWebsites.NET By Non-Browser Process"
-    (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion
+    SigmaHQ's "DNS Query To AzureWebsites.NET By Non-Browser Process" (rule by Nasreddine Bencherchali (Nextron
+    Systems)) fires on this and lists Google Chrome as a known false positive. The filter below is the rule's exclusion
     as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1219.002
@@ -60,11 +60,11 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "DNS
     Query To AzureWebsites.NET By Non-Browser Process" activity from any other path.
 - id: outbound-rdp-connections-over-non-standard-tools
-  title: Trips "Outbound RDP Connections Over Non-Standard Tools"
+  title: chrome.exe connects out on port 3389
   description: >-
-    SigmaHQ lists Google Chrome as a known false positive of "Outbound RDP Connections Over Non-Standard Tools"
-    (rule by Markus Neis) and excludes it in the rule. The filter below is that exclusion as full paths, for older
-    rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "Outbound RDP Connections Over Non-Standard Tools" (rule by Markus Neis) fires on this and lists Google
+    Chrome as a known false positive. The filter below is the rule's exclusion as full paths, for older rule versions
+    and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1021.001
   seen_in:
@@ -92,11 +92,11 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Outbound
     RDP Connections Over Non-Standard Tools" activity from any other path.
 - id: uncommon-outbound-kerberos-connection
-  title: Trips "Uncommon Outbound Kerberos Connection"
+  title: chrome.exe connects out on port 88
   description: >-
-    SigmaHQ lists Google Chrome as a known false positive of "Uncommon Outbound Kerberos Connection" (rule by Ilyas
-    Ochkov, oscd.community) and excludes it in the rule. The filter below is that exclusion as full paths, for older
-    rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "Uncommon Outbound Kerberos Connection" (rule by Ilyas Ochkov, oscd.community) fires on this and lists
+    Google Chrome as a known false positive. The filter below is the rule's exclusion as full paths, for older rule
+    versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1558
   - T1550.003
@@ -158,12 +158,11 @@ behaviors:
     user can still create a value with this name from another process, which this filter does not hide. Keep alerting
     on this value written by any other process, and on chrome.exe started from it with --load-extension or --remote-debugging-port.
 - id: network-connection-initiated-to-azurewebsites-net-by-non-bro
-  title: Trips "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process"
+  title: chrome.exe connects to *.azurewebsites.net
   description: >-
-    SigmaHQ lists Google Chrome as a known false positive of "Network Connection Initiated To AzureWebsites.NET
-    By Non-Browser Process" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The
-    filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the
-    same logic.
+    SigmaHQ's "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process" (rule by Nasreddine Bencherchali
+    (Nextron Systems)) fires on this and lists Google Chrome as a known false positive. The filter below is the
+    rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1102
   - T1102.001
@@ -194,12 +193,13 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Network
     Connection Initiated To AzureWebsites.NET By Non-Browser Process" activity from any other path.
 - id: network-connection-initiated-to-azurewebsites-net-by-non-bro-2
-  title: Trips "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process"
+  title: >-
+    chrome.exe connects to *.azurewebsites.net ("Network Connection Initiated To AzureWebsites.NET By Non-Browser
+    Process")
   description: >-
-    SigmaHQ lists Google Chrome as a known false positive of "Network Connection Initiated To AzureWebsites.NET
-    By Non-Browser Process" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The
-    filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the
-    same logic.
+    SigmaHQ's "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process" (rule by Nasreddine Bencherchali
+    (Nextron Systems)) fires on this and lists Google Chrome as a known false positive. The filter below is the
+    rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1102
   - T1102.001
@@ -229,11 +229,11 @@ behaviors:
     EDR before trusting it, and keep alerting when the behavior behind "Network Connection Initiated To AzureWebsites.NET
     By Non-Browser Process" comes from the same name in any other folder.
 - id: new-connection-initiated-to-potential-dead-drop-resolver-dom
-  title: Trips "New Connection Initiated To Potential Dead Drop Resolver Domain"
+  title: chrome.exe connects to *.t.me, *.0x0.st and 51 more
   description: >-
-    SigmaHQ lists Google Chrome as a known false positive of "New Connection Initiated To Potential Dead Drop Resolver
-    Domain" (rule by Sorina Ionescu, X__Junior (Nextron Systems)) and excludes it in the rule. The filter below
-    is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "New Connection Initiated To Potential Dead Drop Resolver Domain" (rule by Sorina Ionescu, X__Junior
+    (Nextron Systems)) fires on this and lists Google Chrome as a known false positive. The filter below is the
+    rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1102
   - T1102.001
@@ -317,11 +317,13 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "New
     Connection Initiated To Potential Dead Drop Resolver Domain" activity from any other path.
 - id: new-connection-initiated-to-potential-dead-drop-resolver-dom-2
-  title: Trips "New Connection Initiated To Potential Dead Drop Resolver Domain"
+  title: >-
+    chrome.exe connects to *.t.me, *.0x0.st and 51 more ("New Connection Initiated To Potential Dead Drop Resolver
+    Domain")
   description: >-
-    SigmaHQ lists Google Chrome as a known false positive of "New Connection Initiated To Potential Dead Drop Resolver
-    Domain" (rule by Sorina Ionescu, X__Junior (Nextron Systems)) and excludes it in the rule. The filter below
-    is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "New Connection Initiated To Potential Dead Drop Resolver Domain" (rule by Sorina Ionescu, X__Junior
+    (Nextron Systems)) fires on this and lists Google Chrome as a known false positive. The filter below is the
+    rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1102
   - T1102.001
@@ -351,11 +353,11 @@ behaviors:
     EDR before trusting it, and keep alerting when the behavior behind "New Connection Initiated To Potential Dead
     Drop Resolver Domain" comes from the same name in any other folder.
 - id: potentially-suspicious-network-connection-to-notion-api
-  title: Trips "Potentially Suspicious Network Connection To Notion API"
+  title: chrome.exe connects to api.notion.com
   description: >-
-    SigmaHQ lists Google Chrome as a known false positive of "Potentially Suspicious Network Connection To Notion
-    API" (rule by Gavin Knapp) and excludes it in the rule. The filter below is that exclusion as full paths, for
-    older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "Potentially Suspicious Network Connection To Notion API" (rule by Gavin Knapp) fires on this and
+    lists Google Chrome as a known false positive. The filter below is the rule's exclusion as full paths, for older
+    rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1102
   seen_in:
@@ -384,11 +386,11 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Potentially
     Suspicious Network Connection To Notion API" activity from any other path.
 - id: suspicious-non-browser-network-communication-with-telegram-a
-  title: Trips "Suspicious Non-Browser Network Communication With Telegram API"
+  title: chrome.exe connects to api.telegram.org
   description: >-
-    SigmaHQ lists Google Chrome as a known false positive of "Suspicious Non-Browser Network Communication With
-    Telegram API" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The filter below
-    is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "Suspicious Non-Browser Network Communication With Telegram API" (rule by Nasreddine Bencherchali
+    (Nextron Systems)) fires on this and lists Google Chrome as a known false positive. The filter below is the
+    rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1102
   - T1567

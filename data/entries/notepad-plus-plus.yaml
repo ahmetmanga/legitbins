@@ -14,7 +14,7 @@ identifiers:
   - C:\Program Files\Notepad++\updater\GUP.exe
 behaviors:
 - id: updater-loads-libcurl
-  title: Trips "Potential DLL Sideloading Of Libcurl.DLL Via GUP.EXE"
+  title: GUP.exe loads libcurl.dll
   description: >-
     The Notepad++ updater GUP.exe loads libcurl.dll from its own updater folder. SigmaHQ's "Potential DLL Sideloading
     Of Libcurl.DLL Via GUP.EXE" (rule by Nasreddine Bencherchali (Nextron Systems)) excludes this in a filter_main
@@ -44,5 +44,5 @@ behaviors:
     The paths need administrator rights to write, so the filter holds against a standard user but not against an
     attacker who already has admin rights. Attackers ship a renamed GUP.exe next to a malicious libcurl.dll in other
     folders; keep alerting on GUP.exe or libcurl.dll anywhere else.
-created: &id001 2026-12-09
-modified: *id001
+created: 2026-12-09
+modified: 2026-12-09

@@ -18,7 +18,7 @@ identifiers:
   - C:\Program Files (x86)\Microsoft Intune Management Extension\Microsoft.Management.Services.IntuneWindowsAgent.exe
 behaviors:
 - id: agentexecutor-powershell
-  title: Trips "AgentExecutor PowerShell Execution"
+  title: Microsoft.Management.Services.IntuneWindowsAgent.exe starts AgentExecutor.exe
   description: >-
     The Intune agent service starts AgentExecutor.exe with -powershell or -remediationScript to run scripts assigned
     in Intune. SigmaHQ's "AgentExecutor PowerShell Execution" (rule by Nasreddine Bencherchali (Nextron Systems),
@@ -50,7 +50,9 @@ behaviors:
     managed device through this exact chain; audit script and remediation changes in Intune, and keep alerting on
     AgentExecutor.exe started by any other parent.
 - id: agentexecutor-suspicious-powershell
-  title: Trips "Suspicious AgentExecutor PowerShell Execution"
+  title: >-
+    Microsoft.Management.Services.IntuneWindowsAgent.exe starts AgentExecutor.exe ("Suspicious AgentExecutor PowerShell
+    Execution")
   description: >-
     The Intune agent service starts AgentExecutor.exe with -powershell or -remediationScript to run scripts assigned
     in Intune. SigmaHQ's "Suspicious AgentExecutor PowerShell Execution" (rule by Nasreddine Bencherchali (Nextron
@@ -81,5 +83,5 @@ behaviors:
     attacker who already has admin rights. Anyone who can assign scripts in the Intune tenant runs code on every
     managed device through this exact chain; audit script and remediation changes in Intune, and keep alerting on
     AgentExecutor.exe started by any other parent.
-created: &id001 2026-12-09
-modified: *id001
+created: 2026-12-09
+modified: 2026-12-09

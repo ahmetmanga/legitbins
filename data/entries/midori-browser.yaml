@@ -5,8 +5,8 @@ category: browser
 platforms:
 - windows
 description: >-
-  Midori (Astian). The behaviors below are documented as known false positives in SigmaHQ rules; each
-  filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+  Midori (Astian). The behaviors below are documented as known false positives in SigmaHQ rules; each filter is
+  the rule's own exclusion, rewritten as full paths and checked for strength.
 references:
 - >-
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/dns_query/dns_query_win_domain_azurewebsites.yml
@@ -14,12 +14,11 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_dead_drop_resolvers.yml
 behaviors:
 - id: dns-query-to-azurewebsites-net-by-non-browser-process
-  title: Trips "DNS Query To AzureWebsites.NET By Non-Browser Process"
+  title: Midori Next Generation.exe looks up *.azurewebsites.net
   description: >-
-    SigmaHQ lists Midori as a known false positive of "DNS Query To AzureWebsites.NET By Non-Browser Process"
-    (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The filter below
-    is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same
-    logic.
+    SigmaHQ's "DNS Query To AzureWebsites.NET By Non-Browser Process" (rule by Nasreddine Bencherchali (Nextron
+    Systems)) fires on this and lists Midori as a known false positive. The filter below is the rule's exclusion
+    as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1219.002
   seen_in:
@@ -41,23 +40,22 @@ behaviors:
       QueryName|endswith: azurewebsites.net
     unsupported:
       kql: >-
-        Defender XDR has no table for this Sysmon event category; write the query against DeviceEvents
-        for the matching ActionType.
+        Defender XDR has no table for this Sysmon event category; write the query against DeviceEvents for the matching
+        ActionType.
       cql: >-
-        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike
-        Query Language events.
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
   abuse_note: >-
-    The path in this filter is writable by the user (or by every user, under ProgramData), so anyone running
-    code as that user can drop a binary with this name there and inherit the exclusion. Check the file's
-    signer in your EDR before trusting it, and keep alerting when the behavior behind "DNS Query To AzureWebsites.NET
-    By Non-Browser Process" comes from the same name in any other folder.
+    The path in this filter is writable by the user (or by every user, under ProgramData), so anyone running code
+    as that user can drop a binary with this name there and inherit the exclusion. Check the file's signer in your
+    EDR before trusting it, and keep alerting when the behavior behind "DNS Query To AzureWebsites.NET By Non-Browser
+    Process" comes from the same name in any other folder.
 - id: new-connection-initiated-to-potential-dead-drop-resolver-dom
-  title: Trips "New Connection Initiated To Potential Dead Drop Resolver Domain"
+  title: Midori Next Generation.exe connects to *.t.me, *.0x0.st and 51 more
   description: >-
-    SigmaHQ lists Midori as a known false positive of "New Connection Initiated To Potential Dead Drop
-    Resolver Domain" (rule by Sorina Ionescu, X__Junior (Nextron Systems)) and excludes it in the rule.
-    The filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules
-    built on the same logic.
+    SigmaHQ's "New Connection Initiated To Potential Dead Drop Resolver Domain" (rule by Sorina Ionescu, X__Junior
+    (Nextron Systems)) fires on this and lists Midori as a known false positive. The filter below is the rule's
+    exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1102
   - T1102.001
@@ -134,12 +132,12 @@ behaviors:
       - youtube.com
     unsupported:
       cql: >-
-        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike
-        Query Language events.
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
   abuse_note: >-
-    The path in this filter is writable by the user (or by every user, under ProgramData), so anyone running
-    code as that user can drop a binary with this name there and inherit the exclusion. Check the file's
-    signer in your EDR before trusting it, and keep alerting when the behavior behind "New Connection
-    Initiated To Potential Dead Drop Resolver Domain" comes from the same name in any other folder.
-created: &id001 2026-12-09
-modified: *id001
+    The path in this filter is writable by the user (or by every user, under ProgramData), so anyone running code
+    as that user can drop a binary with this name there and inherit the exclusion. Check the file's signer in your
+    EDR before trusting it, and keep alerting when the behavior behind "New Connection Initiated To Potential Dead
+    Drop Resolver Domain" comes from the same name in any other folder.
+created: 2026-12-09
+modified: 2026-12-09

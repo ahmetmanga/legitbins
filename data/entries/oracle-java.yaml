@@ -12,12 +12,11 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_delete/registry_delete_removal_com_hijacking_registry_key.yml
 behaviors:
 - id: removal-of-potential-com-hijacking-registry-keys
-  title: Trips "Removal of Potential COM Hijacking Registry Keys"
+  title: installer.exe deletes the registry value …\Classes\WOW6432Node\CLSID\{4299124F-F2C3-41b4-9C73-9236B2AD0E8F}
   description: >-
-    SigmaHQ lists Oracle Java (installer) as a known false positive of "Removal of Potential COM Hijacking Registry
-    Keys" (rule by Roberto Rodriguez (Cyb3rWard0g), OTR (Open Threat Research)) and excludes it in the rule. The
-    filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the
-    same logic.
+    SigmaHQ's "Removal of Potential COM Hijacking Registry Keys" (rule by Roberto Rodriguez (Cyb3rWard0g), OTR (Open
+    Threat Research)) fires on this and lists Oracle Java (installer) as a known false positive. The filter below
+    is the rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1112
   seen_in:
@@ -41,5 +40,5 @@ behaviors:
     The path in this filter needs administrator rights to write, so it holds against a standard user but not against
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Removal
     of Potential COM Hijacking Registry Keys" activity from any other path.
-created: &id001 2026-12-08
-modified: *id001
+created: 2026-12-08
+modified: 2026-12-09

@@ -14,10 +14,10 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_mstsc_run_local_rdp_file.yml
 behaviors:
 - id: new-remote-desktop-connection-initiated-via-mstsc-exe
-  title: Trips "New Remote Desktop Connection Initiated Via Mstsc.EXE"
+  title: wslhost.exe starts a process with C:\ProgramData\Microsoft\WSL\wslg.rdp on its command line
   description: >-
-    SigmaHQ lists Windows Subsystem for Linux as a known false positive of "New Remote Desktop Connection Initiated
-    Via Mstsc.EXE" (rule by frack113) and excludes it in the rule. The filter below is that exclusion as full paths,
+    SigmaHQ's "New Remote Desktop Connection Initiated Via Mstsc.EXE" (rule by frack113) fires on this and lists
+    Windows Subsystem for Linux as a known false positive. The filter below is the rule's exclusion as full paths,
     for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1021.001
@@ -46,12 +46,13 @@ behaviors:
     EDR before trusting it, and keep alerting when the behavior behind "New Remote Desktop Connection Initiated
     Via Mstsc.EXE" comes from the same name in any other folder.
 - id: mstsc-exe-execution-with-local-rdp-file
-  title: Trips "Mstsc.EXE Execution With Local RDP File"
+  title: wslhost.exe starts a process with C:\ProgramData\Microsoft\WSL\wslg.rdp on its command line ("Mstsc.EXE
+    Execution With Local RDP File")
   description: >-
-    SigmaHQ lists Windows Subsystem for Linux as a known false positive of "Mstsc.EXE Execution With Local RDP File"
-    (rule by Nasreddine Bencherchali (Nextron Systems), Christopher Peacock @securepeacock) and excludes it in the
-    rule. The filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built
-    on the same logic.
+    SigmaHQ's "Mstsc.EXE Execution With Local RDP File" (rule by Nasreddine Bencherchali (Nextron Systems), Christopher
+    Peacock @securepeacock) fires on this and lists Windows Subsystem for Linux as a known false positive. The filter
+    below is the rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the
+    same logic.
   looks_like:
   - T1219.002
   seen_in:
@@ -78,5 +79,5 @@ behaviors:
     as that user can drop a binary with this name there and inherit the exclusion. Check the file's signer in your
     EDR before trusting it, and keep alerting when the behavior behind "Mstsc.EXE Execution With Local RDP File"
     comes from the same name in any other folder.
-created: &id001 2026-12-08
-modified: *id001
+created: 2026-12-08
+modified: 2026-12-09

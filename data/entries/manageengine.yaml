@@ -14,11 +14,11 @@ references:
   https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/credential_access_kerberoasting_unusual_process.toml
 behaviors:
 - id: filter-driver-unloaded-via-fltmc-exe
-  title: Trips "Filter Driver Unloaded Via Fltmc.EXE"
+  title: dcfaservice64.exe starts a process with unload DFMFilter on its command line
   description: >-
-    SigmaHQ lists ManageEngine (Endpoint Central, ADManager Plus) as a known false positive of "Filter Driver Unloaded
-    Via Fltmc.EXE" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The filter below
-    is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "Filter Driver Unloaded Via Fltmc.EXE" (rule by Nasreddine Bencherchali (Nextron Systems)) fires on
+    this and lists ManageEngine (Endpoint Central, ADManager Plus) as a known false positive. The filter below is
+    the rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1070
   - T1685

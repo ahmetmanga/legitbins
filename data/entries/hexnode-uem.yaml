@@ -12,11 +12,12 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_add_load_service_in_safe_mode.yml
 behaviors:
 - id: registry-persistence-via-service-in-safe-mode
-  title: Trips "Registry Persistence via Service in Safe Mode"
+  title: HexnodeAgent.exe writes the registry value …\Control\SafeBoot\Minimal\Hexnode Updater\(Default), …\Control\SafeBoot\Network\Hexnode
+    Updater\(Default) and 2 more
   description: >-
-    SigmaHQ lists Hexnode UEM agent as a known false positive of "Registry Persistence via Service in Safe Mode"
-    (rule by frack113) and excludes it in the rule. The filter below is that exclusion as full paths, for older
-    rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "Registry Persistence via Service in Safe Mode" (rule by frack113) fires on this and lists Hexnode
+    UEM agent as a known false positive. The filter below is the rule's exclusion as full paths, for older rule
+    versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1564.001
   seen_in:
@@ -43,5 +44,5 @@ behaviors:
     A path in this filter is in a folder made directly under the drive root, which by default inherits write access
     for every authenticated user unless the installer tightened it. Check the folder's permissions before trusting
     the filter, and keep alerting on "Registry Persistence via Service in Safe Mode" activity from any other path.
-created: &id001 2026-12-08
-modified: *id001
+created: 2026-12-08
+modified: 2026-12-09

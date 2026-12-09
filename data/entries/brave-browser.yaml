@@ -16,10 +16,10 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_dead_drop_resolvers.yml
 behaviors:
 - id: dns-query-to-azurewebsites-net-by-non-browser-process
-  title: Trips "DNS Query To AzureWebsites.NET By Non-Browser Process"
+  title: brave.exe looks up *.azurewebsites.net
   description: >-
-    SigmaHQ lists Brave Browser as a known false positive of "DNS Query To AzureWebsites.NET By Non-Browser Process"
-    (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion
+    SigmaHQ's "DNS Query To AzureWebsites.NET By Non-Browser Process" (rule by Nasreddine Bencherchali (Nextron
+    Systems)) fires on this and lists Brave Browser as a known false positive. The filter below is the rule's exclusion
     as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1219.002
@@ -52,12 +52,11 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "DNS
     Query To AzureWebsites.NET By Non-Browser Process" activity from any other path.
 - id: network-connection-initiated-to-azurewebsites-net-by-non-bro
-  title: Trips "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process"
+  title: brave.exe connects to *.azurewebsites.net
   description: >-
-    SigmaHQ lists Brave Browser as a known false positive of "Network Connection Initiated To AzureWebsites.NET
-    By Non-Browser Process" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The
-    filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the
-    same logic.
+    SigmaHQ's "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process" (rule by Nasreddine Bencherchali
+    (Nextron Systems)) fires on this and lists Brave Browser as a known false positive. The filter below is the
+    rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1102
   - T1102.001
@@ -88,11 +87,11 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Network
     Connection Initiated To AzureWebsites.NET By Non-Browser Process" activity from any other path.
 - id: new-connection-initiated-to-potential-dead-drop-resolver-dom
-  title: Trips "New Connection Initiated To Potential Dead Drop Resolver Domain"
+  title: brave.exe connects to *.t.me, *.0x0.st and 51 more
   description: >-
-    SigmaHQ lists Brave Browser as a known false positive of "New Connection Initiated To Potential Dead Drop Resolver
-    Domain" (rule by Sorina Ionescu, X__Junior (Nextron Systems)) and excludes it in the rule. The filter below
-    is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "New Connection Initiated To Potential Dead Drop Resolver Domain" (rule by Sorina Ionescu, X__Junior
+    (Nextron Systems)) fires on this and lists Brave Browser as a known false positive. The filter below is the
+    rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1102
   - T1102.001

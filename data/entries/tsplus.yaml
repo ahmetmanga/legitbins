@@ -14,11 +14,11 @@ references:
   https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/privilege_escalation_unusual_printspooler_childprocess.toml
 behaviors:
 - id: outbound-rdp-connections-over-non-standard-tools
-  title: Trips "Outbound RDP Connections Over Non-Standard Tools"
+  title: HTML5service.exe connects out on port 3389
   description: >-
-    SigmaHQ lists TSplus Remote Access as a known false positive of "Outbound RDP Connections Over Non-Standard
-    Tools" (rule by Markus Neis) and excludes it in the rule. The filter below is that exclusion as full paths,
-    for older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "Outbound RDP Connections Over Non-Standard Tools" (rule by Markus Neis) fires on this and lists TSplus
+    Remote Access as a known false positive. The filter below is the rule's exclusion as full paths, for older rule
+    versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1021.001
   seen_in:
@@ -50,10 +50,10 @@ behaviors:
 - id: spooler-child-process
   title: Print spooler starts the Universal Printer helper as SYSTEM
   description: >-
-    TSplus Universal Printer ships its own CPWriter2.exe; spoolsv.exe starts it as SYSTEM when a user
-    prints. Elastic lists TSplus Universal Printer as known benign in its rule "Unusual Print Spooler Child Process"
-    and excludes it by path. SigmaHQ has no equivalent rule; the filter is for Elastic Defend and for rules built
-    on the same logic.
+    TSplus Universal Printer ships its own CPWriter2.exe; spoolsv.exe starts it as SYSTEM when a user prints. Elastic
+    lists TSplus Universal Printer as known benign in its rule "Unusual Print Spooler Child Process" and excludes
+    it by path. SigmaHQ has no equivalent rule; the filter is for Elastic Defend and for rules built on the same
+    logic.
   looks_like:
   - T1068
   triggers:

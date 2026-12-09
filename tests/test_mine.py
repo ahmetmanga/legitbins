@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from atlas.describe import action
 from atlas.mine import extract_candidates, generate_entries, strengthen
 
 ROOT = Path(__file__).parent / "fixtures" / "mine"
@@ -51,6 +52,9 @@ def test_generate_entries_strong_only():
     assert b["looks_like"] == ["T1059.001"]
     assert b["filters"][0]["targets"] == [RID]
     assert "writable by the user" in b["abuse_note"]
+    assert b["title"] == action("process_creation", b["filters"][0]["selection"])
+    assert b["description"].startswith("SigmaHQ's \"Fixture Suspicious Child Of Cmd\"")
+    assert b["title"] not in b["description"]
     assert teams["references"] == [
         "https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_fixture_child.yml"
     ]

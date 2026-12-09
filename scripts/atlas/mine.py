@@ -16,6 +16,7 @@ from pathlib import Path
 
 import yaml
 
+from atlas.describe import action
 from atlas.convert import ConversionError, KnownGap, _auto
 from atlas.lint_strength import check_filter
 from atlas.model import Filter
@@ -229,6 +230,13 @@ def _filter(c: Candidate, branch: dict) -> dict | None:
     return f
 
 
+def sigma_description(rule: str, author: str, product: str) -> str:
+    by = f" (rule by {author})" if author else ""
+    return (f"SigmaHQ's \"{rule}\"{by} fires on this and lists {product} as a known false positive. "
+            "The filter below is the rule's exclusion as full paths, for older rule versions and for SIEM "
+            "or EDR rules built on the same logic.")
+
+
 def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:60].strip("-")
 
@@ -272,15 +280,13 @@ def generate_entries(cands: list[Candidate], products: dict[str, dict], *, tag: 
         base = bid
         while bid in existing:
             bid, n = f"{base}-{n}", n + 1
-        by = f" (rule by {c.author})" if c.author else ""
+        title = action(c.logsource.get("category") or "", filters[0]["selection"])
+        if title in {b["title"] for b in e["behaviors"]}:
+            title = f"{title} (\"{c.rule_title}\")"
         e["behaviors"].append({
             "id": bid,
-            "title": f"Trips \"{c.rule_title}\"",
-            "description": (
-                f"SigmaHQ lists {prod['name']} as a known false positive of \"{c.rule_title}\"{by} and "
-                "excludes it in the rule. The filter below is that exclusion as full paths, for older "
-                "rule versions and for SIEM or EDR rules built on the same logic."
-            ),
+            "title": title,
+            "description": sigma_description(c.rule_title, c.author, prod["name"]),
             "looks_like": c.attack,
             "seen_in": ["sysmon"] if c.logsource.get("product") == "windows" and c.logsource.get("category") else [],
             "triggers": [{"type": "sigma", "rule_id": c.rule_id, "title": c.rule_title}],

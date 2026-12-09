@@ -16,11 +16,11 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_wow6432node.yml
 behaviors:
 - id: remote-thread-creation-by-uncommon-source-image
-  title: Trips "Remote Thread Creation By Uncommon Source Image"
+  title: explorer.exe starts a thread in OfficeSetup.exe
   description: >-
-    SigmaHQ lists Microsoft 365 Apps (Office) as a known false positive of "Remote Thread Creation By Uncommon Source
-    Image" (rule by Perez Diego (@darkquassar), oscd.community) and excludes it in the rule. The filter below is
-    that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "Remote Thread Creation By Uncommon Source Image" (rule by Perez Diego (@darkquassar), oscd.community)
+    fires on this and lists Microsoft 365 Apps (Office) as a known false positive. The filter below is the rule's
+    exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1055
   seen_in:
@@ -47,10 +47,10 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Remote
     Thread Creation By Uncommon Source Image" activity from any other path.
 - id: scheduled-task-creation-via-schtasks-exe
-  title: Trips "Scheduled Task Creation Via Schtasks.EXE"
+  title: integrator.exe starts schtasks.exe
   description: >-
-    SigmaHQ lists Microsoft 365 Apps (Office) as a known false positive of "Scheduled Task Creation Via Schtasks.EXE"
-    (rule by Florian Roth (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion as
+    SigmaHQ's "Scheduled Task Creation Via Schtasks.EXE" (rule by Florian Roth (Nextron Systems)) fires on this
+    and lists Microsoft 365 Apps (Office) as a known false positive. The filter below is the rule's exclusion as
     full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1053.005
@@ -83,11 +83,11 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Scheduled
     Task Creation Via Schtasks.EXE" activity from any other path.
 - id: wow6432node-currentversion-autorun-keys-modification
-  title: Trips "Wow6432Node CurrentVersion Autorun Keys Modification"
+  title: OfficeClickToRun.exe writes the registry value …\Office\ClickToRun\REGISTRY\MACHINE\Software\Wow6432Node\…
   description: >-
-    SigmaHQ lists Microsoft 365 Apps (Office) as a known false positive of "Wow6432Node CurrentVersion Autorun Keys
-    Modification" (rule by Victor Sergeev, Daniil Yugoslavskiy, Gleb Sukhodolskiy, Timur Zinniatullin, oscd.community,
-    Tim Shelton, frack113 (split)) and excludes it in the rule. The filter below is that exclusion as full paths,
+    SigmaHQ's "Wow6432Node CurrentVersion Autorun Keys Modification" (rule by Victor Sergeev, Daniil Yugoslavskiy,
+    Gleb Sukhodolskiy, Timur Zinniatullin, oscd.community, Tim Shelton, frack113 (split)) fires on this and lists
+    Microsoft 365 Apps (Office) as a known false positive. The filter below is the rule's exclusion as full paths,
     for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1547.001
@@ -111,11 +111,11 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Wow6432Node
     CurrentVersion Autorun Keys Modification" activity from any other path.
 - id: wow6432node-currentversion-autorun-keys-modification-2
-  title: Trips "Wow6432Node CurrentVersion Autorun Keys Modification"
+  title: integrator.exe writes the registry value …\Explorer\Browser Helper Objects\{31D09BA0-12F5-4CCE-BE8A-2923E76605DA}\…
   description: >-
-    SigmaHQ lists Microsoft 365 Apps (Office) as a known false positive of "Wow6432Node CurrentVersion Autorun Keys
-    Modification" (rule by Victor Sergeev, Daniil Yugoslavskiy, Gleb Sukhodolskiy, Timur Zinniatullin, oscd.community,
-    Tim Shelton, frack113 (split)) and excludes it in the rule. The filter below is that exclusion as full paths,
+    SigmaHQ's "Wow6432Node CurrentVersion Autorun Keys Modification" (rule by Victor Sergeev, Daniil Yugoslavskiy,
+    Gleb Sukhodolskiy, Timur Zinniatullin, oscd.community, Tim Shelton, frack113 (split)) fires on this and lists
+    Microsoft 365 Apps (Office) as a known false positive. The filter below is the rule's exclusion as full paths,
     for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1547.001
@@ -140,5 +140,5 @@ behaviors:
     The path in this filter needs administrator rights to write, so it holds against a standard user but not against
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Wow6432Node
     CurrentVersion Autorun Keys Modification" activity from any other path.
-created: &id001 2026-12-08
-modified: *id001
+created: 2026-12-08
+modified: 2026-12-09

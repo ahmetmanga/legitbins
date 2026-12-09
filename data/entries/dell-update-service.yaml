@@ -12,10 +12,10 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_expand_cabinet_files.yml
 behaviors:
 - id: potentially-suspicious-cabinet-file-expansion
-  title: Trips "Potentially Suspicious Cabinet File Expansion"
+  title: ServiceShell.exe starts a process with C:\ProgramData\Dell\UpdateService\Temp\ on its command line
   description: >-
-    SigmaHQ lists Dell Update Service as a known false positive of "Potentially Suspicious Cabinet File Expansion"
-    (rule by Bhabesh Raj, X__Junior (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion
+    SigmaHQ's "Potentially Suspicious Cabinet File Expansion" (rule by Bhabesh Raj, X__Junior (Nextron Systems))
+    fires on this and lists Dell Update Service as a known false positive. The filter below is the rule's exclusion
     as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1218
@@ -43,5 +43,5 @@ behaviors:
     as that user can drop a binary with this name there and inherit the exclusion. Check the file's signer in your
     EDR before trusting it, and keep alerting when the behavior behind "Potentially Suspicious Cabinet File Expansion"
     comes from the same name in any other folder.
-created: &id001 2026-12-08
-modified: *id001
+created: 2026-12-08
+modified: 2026-12-09

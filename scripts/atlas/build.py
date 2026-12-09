@@ -10,6 +10,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from atlas.binaries import binary_index
+from atlas.describe import facts
 from atlas.convert import BACKENDS, ConversionError, convert_filter, filter_id, sigma_filter_document
 from atlas.lint_sanitize import scan_text
 from atlas.lint_strength import check_filter
@@ -78,6 +79,7 @@ def _atlas(loaded: list[LoadedEntry], index: dict[str, RuleMeta], tag: str) -> t
                 fdata["filter_id"] = fid
                 fdata["sigma_filter_yaml"] = yml
                 fdata["queries"] = {lang: asdict(q) for lang, q in convert_filter(flt).items()}
+                fdata["facts"] = [{"label": k, "values": v} for k, v in facts(flt.selection)]
                 filters_out[f"{e.id}__{b.id}__{i}.yml"] = yml
             for t in b.triggers:
                 if t.type in RULE_TRIGGERS:
