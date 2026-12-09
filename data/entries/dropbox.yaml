@@ -14,12 +14,12 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules-threat-hunting/windows/process_access/proc_access_win_lsass_susp_source_process.yml
 behaviors:
 - id: currentversion-autorun-keys-modification
-  title: Trips "CurrentVersion Autorun Keys Modification"
+  title: regsvr32.exe writes the registry value …DropboxExt
   description: >-
-    SigmaHQ lists Dropbox as a known false positive of "CurrentVersion Autorun Keys Modification" (rule by Victor
-    Sergeev, Daniil Yugoslavskiy, Gleb Sukhodolskiy, Timur Zinniatullin, oscd.community, Tim Shelton, frack113 (split))
-    and excludes it in the rule. The filter below is that exclusion as full paths, for older rule versions and for
-    SIEM or EDR rules built on the same logic.
+    SigmaHQ's "CurrentVersion Autorun Keys Modification" (rule by Victor Sergeev, Daniil Yugoslavskiy, Gleb Sukhodolskiy,
+    Timur Zinniatullin, oscd.community, Tim Shelton, frack113 (split)) fires on this and lists Dropbox as a known
+    false positive. The filter below is the rule's exclusion as full paths, for older rule versions and for SIEM
+    or EDR rules built on the same logic.
   looks_like:
   - T1547.001
   seen_in:
@@ -43,11 +43,11 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "CurrentVersion
     Autorun Keys Modification" activity from any other path.
 - id: lsass-access-from-program-in-potentially-suspicious-folder
-  title: Trips "LSASS Access From Program In Potentially Suspicious Folder"
+  title: DropboxUpdate.exe opens another process
   description: >-
-    SigmaHQ lists Dropbox as a known false positive of "LSASS Access From Program In Potentially Suspicious Folder"
-    (rule by Florian Roth (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion as
-    full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "LSASS Access From Program In Potentially Suspicious Folder" (rule by Florian Roth (Nextron Systems))
+    fires on this and lists Dropbox as a known false positive. The filter below is the rule's exclusion as full
+    paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1003.001
   seen_in:

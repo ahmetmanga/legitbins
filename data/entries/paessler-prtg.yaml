@@ -18,12 +18,11 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_browsers_remote_debugging.yml
 behaviors:
 - id: network-connection-initiated-to-azurewebsites-net-by-non-bro
-  title: Trips "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process"
+  title: PRTG Probe.exe connects to *.azurewebsites.net
   description: >-
-    SigmaHQ lists PRTG Network Monitor as a known false positive of "Network Connection Initiated To AzureWebsites.NET
-    By Non-Browser Process" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The
-    filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the
-    same logic.
+    SigmaHQ's "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process" (rule by Nasreddine Bencherchali
+    (Nextron Systems)) fires on this and lists PRTG Network Monitor as a known false positive. The filter below
+    is the rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1102
   - T1102.001
@@ -54,12 +53,11 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Network
     Connection Initiated To AzureWebsites.NET By Non-Browser Process" activity from any other path.
 - id: new-connection-initiated-to-potential-dead-drop-resolver-dom
-  title: Trips "New Connection Initiated To Potential Dead Drop Resolver Domain"
+  title: PRTG Probe.exe connects to *.t.me, *.0x0.st and 51 more
   description: >-
-    SigmaHQ lists PRTG Network Monitor as a known false positive of "New Connection Initiated To Potential Dead
-    Drop Resolver Domain" (rule by Sorina Ionescu, X__Junior (Nextron Systems)) and excludes it in the rule. The
-    filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the
-    same logic.
+    SigmaHQ's "New Connection Initiated To Potential Dead Drop Resolver Domain" (rule by Sorina Ionescu, X__Junior
+    (Nextron Systems)) fires on this and lists PRTG Network Monitor as a known false positive. The filter below
+    is the rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1102
   - T1102.001

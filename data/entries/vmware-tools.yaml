@@ -14,10 +14,10 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_vmware_vmtoolsd_susp_child_process.yml
 behaviors:
 - id: remote-thread-creation-in-uncommon-target-image
-  title: Trips "Remote Thread Creation In Uncommon Target Image"
+  title: vmtoolsd.exe starts a thread in notepad.exe or spoolsv.exe
   description: >-
-    SigmaHQ lists VMware Tools as a known false positive of "Remote Thread Creation In Uncommon Target Image" (rule
-    by Florian Roth (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion as full paths,
+    SigmaHQ's "Remote Thread Creation In Uncommon Target Image" (rule by Florian Roth (Nextron Systems)) fires on
+    this and lists VMware Tools as a known false positive. The filter below is the rule's exclusion as full paths,
     for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1055.003
@@ -48,7 +48,7 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Remote
     Thread Creation In Uncommon Target Image" activity from any other path.
 - id: power-state-scripts
-  title: Trips "VMToolsd Suspicious Child Process"
+  title: vmtoolsd.exe starts cmd.exe
   description: >-
     On power on, power off, suspend and resume, vmtoolsd.exe runs its default batch scripts through cmd.exe. SigmaHQ's
     "VMToolsd Suspicious Child Process" (rule by bohops, Bhabesh Raj) excludes this in a filter_main block; the

@@ -18,10 +18,10 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_currentversion_nt.yml
 behaviors:
 - id: remote-thread-creation-by-uncommon-source-image
-  title: Trips "Remote Thread Creation By Uncommon Source Image"
+  title: explorer.exe starts a thread in OneDrive.exe
   description: >-
-    SigmaHQ lists Microsoft OneDrive as a known false positive of "Remote Thread Creation By Uncommon Source Image"
-    (rule by Perez Diego (@darkquassar), oscd.community) and excludes it in the rule. The filter below is that exclusion
+    SigmaHQ's "Remote Thread Creation By Uncommon Source Image" (rule by Perez Diego (@darkquassar), oscd.community)
+    fires on this and lists Microsoft OneDrive as a known false positive. The filter below is the rule's exclusion
     as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1055
@@ -50,11 +50,11 @@ behaviors:
     EDR before trusting it, and keep alerting when the behavior behind "Remote Thread Creation By Uncommon Source
     Image" comes from the same name in any other folder.
 - id: pfx-file-creation
-  title: Trips "PFX File Creation"
+  title: OneDrive.exe writes files under …\OneDrive\CodeSigning.pfx
   description: >-
-    SigmaHQ lists Microsoft OneDrive as a known false positive of "PFX File Creation" (rule by Roberto Rodriguez
-    (Cyb3rWard0g), OTR (Open Threat Research)) and excludes it in the rule. The filter below is that exclusion as
-    full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "PFX File Creation" (rule by Roberto Rodriguez (Cyb3rWard0g), OTR (Open Threat Research)) fires on
+    this and lists Microsoft OneDrive as a known false positive. The filter below is the rule's exclusion as full
+    paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1552.004
   seen_in:
@@ -114,11 +114,11 @@ behaviors:
     pointing anywhere else. The per-machine install under Program Files needs admin rights to change; the per-user
     one does not.
 - id: new-connection-initiated-to-potential-dead-drop-resolver-dom
-  title: Trips "New Connection Initiated To Potential Dead Drop Resolver Domain"
+  title: OneDrive.exe connects to *.onedrive.com
   description: >-
-    SigmaHQ lists Microsoft OneDrive as a known false positive of "New Connection Initiated To Potential Dead Drop
-    Resolver Domain" (rule by Sorina Ionescu, X__Junior (Nextron Systems)) and excludes it in the rule. The filter
-    below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "New Connection Initiated To Potential Dead Drop Resolver Domain" (rule by Sorina Ionescu, X__Junior
+    (Nextron Systems)) fires on this and lists Microsoft OneDrive as a known false positive. The filter below is
+    the rule's exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1102
   - T1102.001
@@ -149,12 +149,13 @@ behaviors:
     EDR before trusting it, and keep alerting when the behavior behind "New Connection Initiated To Potential Dead
     Drop Resolver Domain" comes from the same name in any other folder.
 - id: currentversion-nt-autorun-keys-modification
-  title: Trips "CurrentVersion NT Autorun Keys Modification"
+  title: OneDriveSetup.exe writes the registry value …\Microsoft\Windows\CurrentVersion\RunOnce\Delete Cached Update
+    Binary
   description: >-
-    SigmaHQ lists Microsoft OneDrive as a known false positive of "CurrentVersion NT Autorun Keys Modification"
-    (rule by Victor Sergeev, Daniil Yugoslavskiy, Gleb Sukhodolskiy, Timur Zinniatullin, oscd.community, Tim Shelton,
-    frack113 (split)) and excludes it in the rule. The filter below is that exclusion as full paths, for older rule
-    versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "CurrentVersion NT Autorun Keys Modification" (rule by Victor Sergeev, Daniil Yugoslavskiy, Gleb Sukhodolskiy,
+    Timur Zinniatullin, oscd.community, Tim Shelton, frack113 (split)) fires on this and lists Microsoft OneDrive
+    as a known false positive. The filter below is the rule's exclusion as full paths, for older rule versions and
+    for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1547.001
   seen_in:

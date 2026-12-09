@@ -14,10 +14,10 @@ references:
   https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/credential_access_kerberoasting_unusual_process.toml
 behaviors:
 - id: execution-of-suspicious-file-type-extension
-  title: Trips "Execution of Suspicious File Type Extension"
+  title: services.exe starts com.docker.service
   description: >-
-    SigmaHQ lists Docker Desktop as a known false positive of "Execution of Suspicious File Type Extension" (rule
-    by Max Altgelt (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion as full paths,
+    SigmaHQ's "Execution of Suspicious File Type Extension" (rule by Max Altgelt (Nextron Systems)) fires on this
+    and lists Docker Desktop as a known false positive. The filter below is the rule's exclusion as full paths,
     for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like: []
   seen_in:

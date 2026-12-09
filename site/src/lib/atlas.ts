@@ -32,6 +32,7 @@ export interface Filter {
   filter_id: string;
   sigma_filter_yaml: string;
   queries: Record<Lang, ConvertedQuery>;
+  facts: { label: string; values: string[] }[];
 }
 
 export interface Trigger {

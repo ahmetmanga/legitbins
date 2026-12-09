@@ -14,11 +14,11 @@ references:
   https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/privilege_escalation_unusual_printspooler_childprocess.toml
 behaviors:
 - id: add-port-monitor-persistence-in-registry
-  title: Trips "Add Port Monitor Persistence in Registry"
+  title: spoolsv.exe writes the registry value …\Control\Print\Monitors\CutePDF Writer Monitor v4.0\Driver
   description: >-
-    SigmaHQ lists CutePDF Writer as a known false positive of "Add Port Monitor Persistence in Registry" (rule by
-    frack113) and excludes it in the rule. The filter below is that exclusion as full paths, for older rule versions
-    and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "Add Port Monitor Persistence in Registry" (rule by frack113) fires on this and lists CutePDF Writer
+    as a known false positive. The filter below is the rule's exclusion as full paths, for older rule versions and
+    for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1547.010
   seen_in:

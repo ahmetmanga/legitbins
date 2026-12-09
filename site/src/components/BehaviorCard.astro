@@ -11,12 +11,40 @@ interface Props {
 const { entry, behavior: b } = Astro.props;
 
 const vs = b.vendor_suppression;
+
+// What the behavior touches (process, parent, registry key, file, host), merged across its filters.
+const MAX = 5;
+const PATHLIKE = new Set(["Process", "Parent", "Source", "Target", "Loads"]);
+const merged = new Map<string, string[]>();
+for (const f of b.filters) {
+  for (const { label, values } of f.facts ?? []) {
+    const seen = merged.get(label) ?? [];
+    merged.set(label, [...seen, ...values.filter((v) => !seen.includes(v))]);
+  }
+}
+const factRows = [...merged.entries()];
+const split = (v: string) => {
+  const i = v.lastIndexOf("\\");
+  return i >= 0 && i < v.length - 1 ? [v.slice(0, i + 1), v.slice(i + 1)] : ["", v];
+};
 ---
 <section class="behavior" id={b.id}>
   <h2><a href={`#${b.id}`}>{b.title}</a> {b.lab_reproduced && <span class="chip">lab reproduced</span>}</h2>
   <p>{b.description}</p>
 
   <dl class="facts">
+    {factRows.map(([label, values]) => (
+      <>
+        <dt>{label}</dt>
+        <dd class="touch">
+          {values.slice(0, MAX).map((v) => {
+            const [dir, base] = PATHLIKE.has(label) ? split(v) : ["", v];
+            return <code class="fact">{dir && <span class="dir">{dir}</span>}<strong>{base}</strong></code>;
+          })}
+          {values.length > MAX && <span class="muted small">and {values.length - MAX} more (see the filter)</span>}
+        </dd>
+      </>
+    ))}
     {b.looks_like.length > 0 && (
       <>
         <dt>Looks like</dt>
@@ -84,6 +112,10 @@ const vs = b.vendor_suppression;
   .facts dt { color: var(--muted); }
   .facts dd { margin: 0; }
   .small { font-size: 0.8rem; }
+  .touch { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; align-items: baseline; }
+  .fact { font-size: 0.85rem; padding: 0.1rem 0.4rem; border-radius: 4px; background: var(--code-bg, rgba(127,127,127,0.12)); overflow-wrap: anywhere; }
+  .fact .dir { opacity: 0.6; font-weight: normal; }
+  .fact strong { font-weight: 650; }
   .abuse {
     background: var(--warn-bg); color: var(--warn-fg); border-left: 4px solid var(--warn-fg);
     border-radius: 4px; padding: 0.25rem 1rem; margin: 1rem 0;

@@ -37,6 +37,8 @@ def test_build_writes_outputs(tmp_path):
     f0 = atlas["entries"][0]["behaviors"][0]["filters"][0]
     assert f0["queries"]["kql"]["source"] == "auto"
     assert f0["sigma_filter_yaml"].startswith("title:")
+    assert f0["facts"] and f0["facts"][0]["label"] in {"Parent", "Process", "Source"}
+    assert all(isinstance(v, str) for fact in f0["facts"] for v in fact["values"])
     assert atlas["sigmahq_tag"] == "r2026-07-01"
     assert atlas["backends"]["kql"] == {"target": "kusto", "pipelines": ["microsoft_xdr"]}
 

@@ -16,12 +16,12 @@ references:
   https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_persistence_office_vsto.yml
 behaviors:
 - id: office-autorun-keys-modification
-  title: Trips "Office Autorun Keys Modification"
+  title: RegSvr.exe writes the registry value …\Microsoft\Office\Outlook\Addins\Antivirus.AsOutExt\…
   description: >-
-    SigmaHQ lists AVG Antivirus as a known false positive of "Office Autorun Keys Modification" (rule by Victor
-    Sergeev, Daniil Yugoslavskiy, Gleb Sukhodolskiy, Timur Zinniatullin, oscd.community, Tim Shelton, frack113 (split))
-    and excludes it in the rule. The filter below is that exclusion as full paths, for older rule versions and for
-    SIEM or EDR rules built on the same logic.
+    SigmaHQ's "Office Autorun Keys Modification" (rule by Victor Sergeev, Daniil Yugoslavskiy, Gleb Sukhodolskiy,
+    Timur Zinniatullin, oscd.community, Tim Shelton, frack113 (split)) fires on this and lists AVG Antivirus as
+    a known false positive. The filter below is the rule's exclusion as full paths, for older rule versions and
+    for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1547.001
   seen_in:
@@ -46,10 +46,10 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Office
     Autorun Keys Modification" activity from any other path.
 - id: potential-persistence-via-new-amsi-providers-registry
-  title: Trips "Potential Persistence Via New AMSI Providers - Registry"
+  title: RegSvr.exe writes the registry value …\{FB904E4E-D2C7-4C8D-8492-B620BB9896B1}
   description: >-
-    SigmaHQ lists AVG Antivirus as a known false positive of "Potential Persistence Via New AMSI Providers - Registry"
-    (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion
+    SigmaHQ's "Potential Persistence Via New AMSI Providers - Registry" (rule by Nasreddine Bencherchali (Nextron
+    Systems)) fires on this and lists AVG Antivirus as a known false positive. The filter below is the rule's exclusion
     as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
   looks_like: []
   seen_in:
@@ -74,11 +74,12 @@ behaviors:
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Potential
     Persistence Via New AMSI Providers - Registry" activity from any other path.
 - id: potential-persistence-via-visual-studio-tools-for-office
-  title: Trips "Potential Persistence Via Visual Studio Tools for Office"
+  title: RegSvr.exe writes the registry value …\Microsoft\Office\Outlook\Addins\Antivirus.AsOutExt\… ("Potential
+    Persistence Via Visual Studio Tools for Office")
   description: >-
-    SigmaHQ lists AVG Antivirus as a known false positive of "Potential Persistence Via Visual Studio Tools for
-    Office" (rule by Bhabesh Raj) and excludes it in the rule. The filter below is that exclusion as full paths,
-    for older rule versions and for SIEM or EDR rules built on the same logic.
+    SigmaHQ's "Potential Persistence Via Visual Studio Tools for Office" (rule by Bhabesh Raj) fires on this and
+    lists AVG Antivirus as a known false positive. The filter below is the rule's exclusion as full paths, for older
+    rule versions and for SIEM or EDR rules built on the same logic.
   looks_like:
   - T1137.006
   seen_in:
@@ -102,5 +103,5 @@ behaviors:
     The path in this filter needs administrator rights to write, so it holds against a standard user but not against
     an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Potential
     Persistence Via Visual Studio Tools for Office" activity from any other path.
-created: &id001 2026-12-08
-modified: *id001
+created: 2026-12-08
+modified: 2026-12-09
