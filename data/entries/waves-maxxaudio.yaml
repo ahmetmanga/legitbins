@@ -1,0 +1,91 @@
+id: waves-maxxaudio
+name: Waves MaxxAudio
+vendor: Waves Audio
+category: oem-utility
+platforms: [windows]
+description: >
+  Audio enhancement software preinstalled on many Dell and other OEM laptops. Its
+  service and installer unpack audio data cabinets with expand.exe.
+references:
+  - https://www.dell.com/support/kbdoc/en-us/000130598
+identifiers:
+  signers: ["Waves Inc"]
+behaviors:
+  - id: service-expand-cab
+    title: WavesSysSvc64.exe runs expand.exe on cabinet files
+    description: >
+      The Waves system service unpacks cabinet files from a temporary folder, which
+      matches cabinet expansion detections.
+    looks_like: [T1140, T1218]
+    seen_in: [sysmon, crowdstrike]
+    triggers:
+      - type: sigma
+        rule_id: 9f107a84-532c-41af-b005-8d12a607639f
+        title: Potentially Suspicious Cabinet File Expansion
+    filters:
+      - logsource: {category: process_creation, product: windows}
+        targets: [9f107a84-532c-41af-b005-8d12a607639f]
+        selection:
+          Image: 'C:\Windows\System32\expand.exe'
+          ParentImage|endswith: '\WavesSysSvc64.exe'
+    abuse_note: >
+      The parent is matched by file name, so a renamed binary passes. Where your logs keep
+      full parent paths, pin it to the Waves install folder, and keep alerting on
+      executables expand.exe writes to temp folders.
+  - id: installer-expand-maxxaudio-data
+    title: The MaxxAudio installer expands MaxxAudio_Data.cab from Windows Temp
+    description: >
+      During install or update, msiexec.exe starts expand.exe on MaxxAudio_Data.cab under
+      C:\Windows\Temp\.
+    looks_like: [T1140, T1218]
+    seen_in: [sysmon, crowdstrike]
+    triggers:
+      - type: sigma
+        rule_id: 9f107a84-532c-41af-b005-8d12a607639f
+        title: Potentially Suspicious Cabinet File Expansion
+    filters:
+      - logsource: {category: process_creation, product: windows}
+        targets: [9f107a84-532c-41af-b005-8d12a607639f]
+        selection:
+          Image: 'C:\Windows\System32\expand.exe'
+          ParentImage: 'C:\Windows\System32\msiexec.exe'
+          CommandLine|contains: '\MaxxAudio_Data.cab'
+        overrides:
+          cql: '!(event_platform=/^Win$/i #event_simpleName=/^ProcessRollup2$/i or #event_simpleName=/^SyntheticProcessRollup2$/i ImageFileName=/^\\Device\\HarddiskVolume.\\Windows\\System32\\expand\.exe$/i ParentBaseFileName=/^msiexec\.exe$/i CommandLine=/\\MaxxAudio_Data\.cab/i)'
+    abuse_note: >
+      A cabinet name is free text: any MSI can ship a file called MaxxAudio_Data.cab.
+      Check the signer of the MSI that started the install, and keep alerting when the
+      expanded files include executables or scripts.
+  - id: run-key-waves-service
+    title: Registers WavesSvc in the machine Run key
+    description: >-
+      The audio driver package adds the HKLM Run value WavesSvc that starts WavesSvc64.exe from the driver
+      store at every logon, matching autorun persistence detections.
+    looks_like:
+    - T1547.001
+    seen_in:
+    - sysmon
+    triggers:
+    - type: sigma
+      rule_id: 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+      title: CurrentVersion Autorun Keys Modification
+    filters:
+    - logsource:
+        category: registry_set
+        product: windows
+      targets:
+      - 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+      selection:
+        Image: C:\Windows\System32\drvinst.exe
+        TargetObject: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\WavesSvc
+        Details|startswith:
+        - '"C:\Windows\System32\DriverStore\FileRepository\'
+        - C:\Windows\System32\DriverStore\FileRepository\
+        Details|contains: \WavesSvc64.exe
+    abuse_note: >-
+      Writing this HKLM value and the binaries it names needs administrator rights, so the filter holds
+      against a standard user. An attacker who already has admin rights can reuse the value name; keep
+      alerting when the value points anywhere else or the binary it names is not signed by the vendor. The
+      driver store is writable only by the system.
+created: 2026-12-08
+modified: 2026-12-08

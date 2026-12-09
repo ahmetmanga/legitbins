@@ -1,0 +1,57 @@
+---
+import Base from "../../layouts/Base.astro";
+import BinaryBehaviorCard from "../../components/BinaryBehaviorCard.astro";
+import {
+  getAtlas, getBehavior, getEntry, type BinaryAppearance, type BinaryRecord,
+} from "../../lib/atlas";
+
+export function getStaticPaths() {
+  return Object.entries(getAtlas().binaries).map(([name, binary]) => ({
+    params: { name },
+    props: { binary, key: name },
+  }));
+}
+
+interface Props {
+  binary: BinaryRecord;
+  key: string;
+}
+const { binary, key } = Astro.props;
+
+// one card per behavior, even when the binary plays several roles in it
+const byBehavior = new Map<string, { a: BinaryAppearance; roles: string[] }>();
+for (const a of binary.appearances) {
+  const k = `${a.entry_id}/${a.behavior_id}`;
+  const cur = byBehavior.get(k);
+  if (cur) { if (!cur.roles.includes(a.role)) cur.roles.push(a.role); }
+  else byBehavior.set(k, { a, roles: [a.role] });
+}
+const cards = [...byBehavior.values()].map(({ a, roles }) => ({ a, roles, ...getBehavior(a) }));
+const products = binary.entries.map(getEntry);
+---
+<Base title={`${binary.name}: benign uses`} description={`Legitimate software that runs or spawns ${binary.name}, and how to filter it safely.`}>
+  <p class="crumbs muted"><a href="/bin/">Binaries</a> /</p>
+  <h1 class="bin">{binary.name}</h1>
+  <p class="lead">
+    {cards.length} benign behavior{cards.length === 1 ? "" : "s"} from {products.length} product{products.length === 1 ? "" : "s"}.
+    Each card has the process chain, the rules it trips and a ready filter.
+  </p>
+  {binary.paths.length > 0 && (
+    <div class="paths">
+      <span class="label">Known paths</span>
+      {binary.paths.map((p) => <code>{p}</code>)}
+    </div>
+  )}
+  {cards.map(({ a, roles, entry, behavior }) => (
+    <BinaryBehaviorCard entry={entry} behavior={behavior} appearance={a} roles={roles} self={key} />
+  ))}
+</Base>
+
+<style>
+  .crumbs { margin: 0; }
+  .bin { font-family: var(--mono); font-size: 2rem; margin: 0.25rem 0 0.5rem; overflow-wrap: anywhere; }
+  .lead { font-size: 1.05rem; margin: 0 0 1rem; }
+  .paths { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; align-items: baseline; margin-bottom: 1.5rem; }
+  .paths .label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .paths code { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0.1rem 0.4rem; }
+</style>

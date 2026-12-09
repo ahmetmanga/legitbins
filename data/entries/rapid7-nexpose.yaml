@@ -1,0 +1,58 @@
+id: rapid7-nexpose
+name: Rapid7 InsightVM / Nexpose Scan Engine
+vendor: Rapid7
+category: security-agent
+platforms:
+- windows
+description: >-
+  Rapid7's vulnerability scan engine (nseserv.exe) authenticates to scan targets with Kerberos during credentialed
+  scans.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_susp_outbound_kerberos_connection.yml
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/credential_access_kerberoasting_unusual_process.toml
+identifiers:
+  paths:
+  - C:\Program Files\rapid7\nexpose\nse\.DLLCACHE\nseserv.exe
+behaviors:
+- id: kerberos-from-scan-engine
+  title: Kerberos traffic from a non-LSASS process
+  description: >-
+    the Nexpose scan engine talks Kerberos (TCP/UDP 88) to domain controllers itself instead of through LSASS. Elastic
+    lists the Nexpose scan engine as known benign in its rule "Kerberos Traffic from Unusual Process" and excludes
+    it by path. The same activity trips SigmaHQ's "Uncommon Outbound Kerberos Connection", which has no exclusion
+    for it.
+  looks_like:
+  - T1558.003
+  triggers:
+  - type: sigma
+    rule_id: e54979bd-c5f9-4d6c-967b-a04b19ac4c74
+    title: Uncommon Outbound Kerberos Connection
+  - type: elastic
+    rule_id: 897dc6b5-b39f-432a-8d75-d3730d50c782
+    title: Kerberos Traffic from Unusual Process
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/credential_access_kerberoasting_unusual_process.toml
+  filters:
+  - logsource:
+      product: windows
+      category: network_connection
+    targets:
+    - e54979bd-c5f9-4d6c-967b-a04b19ac4c74
+    selection:
+      Image: C:\Program Files\rapid7\nexpose\nse\.DLLCACHE\nseserv.exe
+      DestinationPort: 88
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path needs administrator rights to write, so it holds against a standard user but not against an attacker
+    who already has admin rights. Kerberoasting and ticket requests made by code running inside the scan engine
+    (a plugin, a script it runs, or injected code) would also be hidden. Keep alerting on Kerberos traffic from
+    any other process and on bursts of TGS requests for many SPNs. A scan engine holds scan credentials; restrict
+    who can schedule scans.
+  seen_in: []
+created: &id001 2026-12-09
+modified: *id001

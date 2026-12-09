@@ -1,0 +1,14 @@
+{
+  "name": "benign-behavior-atlas-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && pagefind --site dist",
+    "preview": "astro preview"
+  },
+  "devDependencies": {
+    "astro": "~7.4.14",
+    "pagefind": "1.6.0"
+  }
+}

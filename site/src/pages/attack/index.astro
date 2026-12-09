@@ -1,0 +1,18 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getAtlas } from "../../lib/atlas";
+
+const attack = Object.entries(getAtlas().attack);
+---
+<Base title="ATT&CK techniques">
+  <h1>By ATT&amp;CK technique</h1>
+  <p>Techniques that benign software in the atlas is known to resemble.</p>
+  <table>
+    <thead><tr><th>Technique</th><th>Behaviors</th></tr></thead>
+    <tbody>
+      {attack.map(([t, refs]) => (
+        <tr><td><a href={`/attack/${t}/`}>{t}</a></td><td>{refs.length}</td></tr>
+      ))}
+    </tbody>
+  </table>
+</Base>

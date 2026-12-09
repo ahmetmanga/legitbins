@@ -1,0 +1,120 @@
+id: trend-micro-endpoint
+name: Trend Micro endpoint agents (Apex One Security Agent, Cloud Endpoint)
+vendor: Trend Micro
+category: security-agent
+platforms:
+- windows
+description: >-
+  Trend Micro's endpoint agents change Microsoft Defender and PowerShell logging settings. Elastic excludes these binaries in three of its rules.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_windows_defender_tamper.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_powershell_logging_disabled.yml
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/defense_evasion_defender_disabled_via_registry.toml
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/defense_evasion_microsoft_defender_tampering.toml
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/defense_evasion_disable_posh_scriptblocklogging.toml
+identifiers:
+  paths:
+  - C:\Program Files (x86)\Trend Micro\Security Agent\tmuninst.exe
+  - C:\Program Files (x86)\Trend Micro\Security Agent\NTRmv.exe
+  - C:\Program Files\Trend Micro\Cloud Endpoint\CloudEndpointService.exe
+behaviors:
+- id: defender-settings-on-uninstall
+  title: Changes Microsoft Defender settings during install or removal
+  description: >-
+    When the Security Agent is installed or removed, its uninstaller writes Defender policy values that this rule watches. Elastic lists the Apex One Security Agent uninstaller (tmuninst.exe) as known
+    benign in its rule "Microsoft Windows Defender Tampering" and excludes it by path. The same activity trips SigmaHQ's
+    "Disable Windows Defender Functionalities Via Registry Keys", which has no exclusion for it.
+  looks_like:
+  - T1562.001
+  triggers:
+  - type: sigma
+    rule_id: 0eb46774-f1ab-4a74-8238-1155855f2263
+    title: Disable Windows Defender Functionalities Via Registry Keys
+  - type: elastic
+    rule_id: fe794edd-487f-4a90-b285-3ee54f2af2d3
+    title: Microsoft Windows Defender Tampering
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/defense_evasion_microsoft_defender_tampering.toml
+  filters:
+  - logsource:
+      product: windows
+      category: registry_set
+    targets:
+    - 0eb46774-f1ab-4a74-8238-1155855f2263
+    selection:
+      Image: C:\Program Files (x86)\Trend Micro\Security Agent\tmuninst.exe
+      TargetObject|contains: \SOFTWARE\Policies\Microsoft\Windows Defender\
+  abuse_note: >-
+    The path needs administrator rights to write, so it holds against a standard user but not against an attacker
+    who already has admin rights. An attacker with admin rights who can run tmuninst.exe can turn Defender off without
+    this alert, so also alert on the Trend Micro agent being uninstalled outside a change window.
+  seen_in: []
+- id: defender-disabled-by-removal-tool
+  title: Removal tool disables Microsoft Defender
+  description: >-
+    The Security Agent's removal tool, running as SYSTEM, sets DisableAntiSpyware or the WinDefend service start
+    type. Elastic lists the Security Agent removal tool (NTRmv.exe)
+    as known benign in its rule "Windows Defender Disabled via Registry Modification" and excludes it by path. SigmaHQ
+    has no equivalent rule; the filter is for Elastic Defend and for rules built on the same logic.
+  looks_like:
+  - T1562.001
+  triggers:
+  - type: elastic
+    rule_id: 2ffa1f1e-b6db-47fa-994b-1512743847eb
+    title: Windows Defender Disabled via Registry Modification
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/defense_evasion_defender_disabled_via_registry.toml
+  filters:
+  - logsource:
+      product: windows
+      category: registry_set
+    targets: []
+    selection:
+      Image: C:\Program Files (x86)\Trend Micro\Security Agent\NTRmv.exe
+      TargetObject:
+      - HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\DisableAntiSpyware
+      - HKLM\SYSTEM\CurrentControlSet\Services\WinDefend\Start
+  abuse_note: >-
+    The path needs administrator rights to write, so it holds against a standard user but not against an attacker
+    who already has admin rights. Elastic also requires the SYSTEM account for this exclusion; add that condition
+    where your SIEM has the user field. Alert when Defender stays disabled and no Trend Micro agent is running.
+  seen_in: []
+- id: scriptblock-logging-disabled
+  title: Turns off PowerShell script block logging
+  description: >-
+    Trend Micro's Cloud Endpoint service sets EnableScriptBlockLogging to 0. Elastic lists the Cloud Endpoint service
+    (CloudEndpointService.exe) as known benign in its rule "PowerShell Script Block Logging Disabled" and excludes
+    it by path. The same activity trips SigmaHQ's "PowerShell Logging Disabled Via Registry Key Tampering", which
+    has no exclusion for it.
+  looks_like:
+  - T1562.002
+  triggers:
+  - type: sigma
+    rule_id: fecfd1a1-cc78-4313-a1ea-2ee2e8ec27a7
+    title: PowerShell Logging Disabled Via Registry Key Tampering
+  - type: elastic
+    rule_id: 818e23e6-2094-4f0e-8c01-22d30f3506c6
+    title: PowerShell Script Block Logging Disabled
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/defense_evasion_disable_posh_scriptblocklogging.toml
+  filters:
+  - logsource:
+      product: windows
+      category: registry_set
+    targets:
+    - fecfd1a1-cc78-4313-a1ea-2ee2e8ec27a7
+    selection:
+      Image: C:\Program Files\Trend Micro\Cloud Endpoint\CloudEndpointService.exe
+      TargetObject|endswith: \PowerShell\ScriptBlockLogging\EnableScriptBlockLogging
+  abuse_note: >-
+    The path needs administrator rights to write, so it holds against a standard user but not against an attacker
+    who already has admin rights. Losing script block logging is itself a visibility gap: if your policy requires
+    it, re-enforce the value by GPO and alert on it staying at 0, whoever wrote it.
+  seen_in: []
+created: &id001 2026-12-09
+modified: *id001

@@ -1,0 +1,84 @@
+id: cutepdf-writer
+name: CutePDF Writer
+vendor: Acro Software
+category: other
+platforms:
+- windows
+description: >-
+  CutePDF Writer (Acro Software). The behaviors below are documented as known false positives in SigmaHQ rules;
+  each filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_add_port_monitor.yml
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/privilege_escalation_unusual_printspooler_childprocess.toml
+behaviors:
+- id: add-port-monitor-persistence-in-registry
+  title: Trips "Add Port Monitor Persistence in Registry"
+  description: >-
+    SigmaHQ lists CutePDF Writer as a known false positive of "Add Port Monitor Persistence in Registry" (rule by
+    frack113) and excludes it in the rule. The filter below is that exclusion as full paths, for older rule versions
+    and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1547.010
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 944e8941-f6f6-4ee8-ac05-1c224e923c0e
+    title: Add Port Monitor Persistence in Registry
+  filters:
+  - logsource:
+      category: registry_set
+      product: windows
+    targets:
+    - 944e8941-f6f6-4ee8-ac05-1c224e923c0e
+    selection:
+      Image: C:\Windows\System32\spoolsv.exe
+      TargetObject|contains: \Control\Print\Monitors\CutePDF Writer Monitor v4.0\Driver
+      Details: cpwmon64_v40.dll
+      User|contains:
+      - AUTHORI
+      - AUTORI
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Add
+    Port Monitor Persistence in Registry" activity from any other path.
+- id: spooler-child-process
+  title: Print spooler starts the CutePDF helper as SYSTEM
+  description: >-
+    When a document is printed to CutePDF Writer, spoolsv.exe starts CPWriter2.exe or CPWSave.exe as SYSTEM. Elastic
+    lists CutePDF Writer's helpers as known benign in its rule "Unusual Print Spooler Child Process" and excludes
+    it by path. SigmaHQ has no equivalent rule; the filter is for Elastic Defend and for rules built on the same
+    logic.
+  looks_like:
+  - T1068
+  triggers:
+  - type: elastic
+    rule_id: ee5300a7-7e31-4a72-a258-250abb8b3aa1
+    title: Unusual Print Spooler Child Process
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/privilege_escalation_unusual_printspooler_childprocess.toml
+  filters:
+  - logsource:
+      product: windows
+      category: process_creation
+    targets: []
+    selection:
+      ParentImage: C:\Windows\System32\spoolsv.exe
+      Image:
+      - C:\Program Files (x86)\CutePDF Writer\CPWriter2.exe
+      - C:\Program Files (x86)\CutePDF Writer\CPWSave.exe
+      - C:\Program Files (x86)\Acro Software\CutePDF Writer\CPWriter2.exe
+      - C:\Program Files (x86)\Acro Software\CutePDF Writer\CPWSave.exe
+    unsupported:
+      cql: >-
+        Falcon events carry only the parent's file name, not its full path, so this filter cannot be expressed without
+        weakening it.
+  abuse_note: >-
+    The paths needs administrator rights to write, so it holds against a standard user but not against an attacker
+    who already has admin rights. Spooler exploits (PrintNightmare and its relatives) end in a SYSTEM child of spoolsv.exe;
+    keep alerting on every other child.
+  seen_in: []
+created: 2026-12-08
+modified: 2026-12-09

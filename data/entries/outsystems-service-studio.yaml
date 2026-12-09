@@ -1,0 +1,63 @@
+id: outsystems-service-studio
+name: OutSystems Service Studio
+vendor: OutSystems
+category: dev-tool
+platforms:
+- windows
+description: >-
+  The OutSystems low-code IDE. Service Studio starts a browser with remote debugging to preview and debug the apps
+  it builds.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_browsers_remote_debugging.yml
+- >-
+  https://github.com/elastic/protections-artifacts/blob/7e5ed1dd70919e609e8a48f579406b1ba9f8fe40/behavior/rules/windows/credential_access_browser_debugging_from_unusual_parent.toml
+identifiers:
+  paths:
+  - C:\Program Files\OutSystems\Development Environment*\Service Studio\ServiceStudio.exe
+behaviors:
+- id: browser-remote-debugging
+  title: Starts Chrome or Edge with a remote debugging port
+  description: >-
+    OutSystems Service Studio drives a Chromium browser through the DevTools protocol, so it starts chrome.exe or
+    msedge.exe with --remote-debugging-* and its own --user-data-dir. Elastic lists OutSystems Service Studio as
+    known benign in its Elastic Defend behavior rule "Browser Debugging from Unusual Parent" and excludes it by
+    path. The same activity trips SigmaHQ's "Browser Started with Remote Debugging", which has no exclusion for
+    it.
+  looks_like:
+  - T1539
+  - T1185
+  triggers:
+  - type: sigma
+    rule_id: b3d34dc5-2efd-4ae3-845f-8ec14921f449
+    title: Browser Started with Remote Debugging
+  - type: elastic
+    rule_id: 09931e34-fe6b-4155-91ec-490d64fb72a2
+    title: Browser Debugging from Unusual Parent
+    url: >-
+      https://github.com/elastic/protections-artifacts/blob/7e5ed1dd70919e609e8a48f579406b1ba9f8fe40/behavior/rules/windows/credential_access_browser_debugging_from_unusual_parent.toml
+  filters:
+  - logsource:
+      product: windows
+      category: process_creation
+    targets:
+    - b3d34dc5-2efd-4ae3-845f-8ec14921f449
+    selection:
+      ParentImage: C:\Program Files\OutSystems\Development Environment*\Service Studio\ServiceStudio.exe
+      Image:
+      - C:\Program Files\Google\Chrome\Application\chrome.exe
+      - C:\Program Files (x86)\Google\Chrome\Application\chrome.exe
+      - C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+      - C:\Program Files\Microsoft\Edge\Application\msedge.exe
+      CommandLine|contains: ' --remote-debugging-'
+    unsupported:
+      cql: >-
+        Falcon events carry only the parent's file name, not its full path, so this filter cannot be expressed without
+        weakening it.
+  abuse_note: >-
+    The parent path needs administrator rights to write, so it holds against a standard user but not against an
+    attacker who already has admin rights. Cookie theft through the DevTools port looks the same from any parent,
+    so keep alerting when a browser started with remote debugging points --user-data-dir at a real user profile.
+  seen_in: []
+created: 2026-12-09
+modified: 2026-12-09

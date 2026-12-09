@@ -1,0 +1,53 @@
+id: vmware-horizon-agent
+name: VMware Horizon Agent
+vendor: Omnissa
+category: virtualization
+platforms: [windows]
+description: >
+  Agent installed on Horizon virtual desktops and RDS hosts (VMware Horizon is now sold
+  by Omnissa). Its guest agent locates the primary domain controller while preparing
+  and customizing desktops.
+references:
+  - https://docs.omnissa.com/
+identifiers:
+  signers: ["VMware, Inc.", "Omnissa, LLC"]
+  paths: ['C:\Program Files\VMware\VMware View\Agent\bin\vmware-svi-ga.exe']
+behaviors:
+  - id: nltest-dc-discovery
+    title: Guest agent runs nltest.exe to find the primary domain controller
+    description: >
+      vmware-svi-ga.exe starts nltest /dsgetdc:<domain> /pdc /ret_dns. The /dsgetdc: flag
+      is a classic domain controller discovery step, so DC and trust discovery
+      detections fire on every desktop that runs the agent.
+    looks_like: [T1482, T1018]
+    seen_in: [sysmon, crowdstrike]
+    triggers:
+      - type: sigma
+        rule_id: 5cc90652-4cbd-4241-aa3b-4b462fa5a248
+        title: Potential Recon Activity Via Nltest.EXE
+      - type: sigma
+        rule_id: 903076ff-f442-475a-b667-4f246bcc203b
+        title: Nltest.EXE Execution
+    filters:
+      - logsource: {category: process_creation, product: windows}
+        targets:
+          - 5cc90652-4cbd-4241-aa3b-4b462fa5a248
+          - 903076ff-f442-475a-b667-4f246bcc203b
+        selection:
+          Image: 'C:\Windows\System32\nltest.exe'
+          ParentImage|endswith: '\vmware-svi-ga.exe'
+          CommandLine|contains|all: ['/dsgetdc:', ' /pdc ', '/ret_dns']
+    vendor_suppression:
+      crowdstrike:
+        image_filename_regex: '.*\\Windows\\System32\\nltest\.exe'
+        command_line_regex: '.*nltest(\.exe)?"?\s+/dsgetdc:\S+\s+/pdc\s+/ret_dns\s*'
+        note: >
+          An IOA exclusion cannot see the parent process. Keep the command line regex
+          anchored to this exact flag set, never to nltest.exe alone.
+    abuse_note: >
+      Anyone can name a binary vmware-svi-ga.exe in any folder, and some EDRs only keep
+      the parent's file name. The filter therefore also pins the exact flag set. Keep
+      alerting on nltest runs that ask for trusts (/domain_trusts, /all_trusts) or a DC
+      list (/dclist:), and on any nltest whose parent is not in the Horizon agent folder.
+created: 2026-12-08
+modified: 2026-12-08

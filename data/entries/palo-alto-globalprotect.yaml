@@ -1,0 +1,44 @@
+id: palo-alto-globalprotect
+name: GlobalProtect
+vendor: Palo Alto Networks
+category: remote-access
+platforms:
+- windows
+description: Palo Alto Networks VPN client. Its user agent PanGPA.exe starts at logon for every user.
+references:
+- https://docs.paloaltonetworks.com/globalprotect
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_currentversion.yml
+behaviors:
+- id: run-key-pangpa
+  title: Registers PanGPA.exe in the machine Run key
+  description: >-
+    Installation adds the HKLM Run value GlobalProtect that starts PanGPA.exe at every logon, matching
+    autorun persistence detections.
+  looks_like:
+  - T1547.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    title: CurrentVersion Autorun Keys Modification
+  filters:
+  - logsource:
+      category: registry_set
+      product: windows
+    targets:
+    - 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    selection:
+      Image: C:\Windows\System32\msiexec.exe
+      TargetObject: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\GlobalProtect
+      Details|startswith:
+      - '"C:\Program Files\Palo Alto Networks\GlobalProtect\PanGPA.exe"'
+      - C:\Program Files\Palo Alto Networks\GlobalProtect\PanGPA.exe
+  abuse_note: >-
+    Writing this HKLM value and the binaries it names needs administrator rights, so the filter holds
+    against a standard user. An attacker who already has admin rights can reuse the value name; keep
+    alerting when the value points anywhere else or the binary it names is not signed by the vendor. The
+    writer is msiexec.exe, which runs any MSI package, so the value and its path carry the weight.
+created: &id001 2026-12-08
+modified: *id001

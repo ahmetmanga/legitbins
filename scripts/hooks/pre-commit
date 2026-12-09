@@ -1,0 +1,5 @@
+#!/bin/sh
+# Blocks commits that stage sensitive strings under data/ or tests/fixtures/.
+# Requires the local denylist at ~/.config/benign-atlas/denylist.txt.
+root=$(git rev-parse --show-toplevel)
+cd "$root" && exec "$root/.venv/bin/atlas" lint-staged

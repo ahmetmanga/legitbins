@@ -1,0 +1,45 @@
+id: cisco-webex-meetings
+name: Cisco Webex Meetings
+vendor: Cisco
+category: collaboration
+platforms:
+- windows
+description: Webex Meetings desktop app. Its per-user meeting daemon starts at logon.
+references:
+- https://help.webex.com/
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_currentversion.yml
+behaviors:
+- id: run-key-meeting-daemon
+  title: Registers the CiscoMeetingDaemon Run value
+  description: >-
+    The Webex Meetings app adds the HKCU Run value CiscoMeetingDaemon that starts WebexHost.exe from the
+    user's AppData, matching autorun persistence detections.
+  looks_like:
+  - T1547.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    title: CurrentVersion Autorun Keys Modification
+  filters:
+  - logsource:
+      category: registry_set
+      product: windows
+    targets:
+    - 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    selection:
+      Image: C:\Users\*\AppData\Local\WebEx\WebexHost.exe
+      TargetObject: HKU\*\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\CiscoMeetingDaemon
+      Details|startswith:
+      - '"C:\Users\'
+      - C:\Users\
+      Details|contains: \AppData\Local\WebEx\WebexHost.exe
+  abuse_note: >-
+    Everything in this filter lives in the user's own profile: a process running as the user can write
+    the same value, and can replace or impersonate the writer binary, because the folder is user-
+    writable. The filter only removes the vendor's routine write; keep alerting on unsigned files
+    written into that folder and on this value pointing anywhere else.
+created: &id001 2026-12-08
+modified: *id001

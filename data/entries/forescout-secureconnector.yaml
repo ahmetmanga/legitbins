@@ -1,0 +1,45 @@
+id: forescout-secureconnector
+name: ForeScout SecureConnector
+vendor: Forescout
+category: security-agent
+platforms:
+- windows
+description: >-
+  The Forescout endpoint agent. SecureConnector.exe writes a service group under the Svchost registry key when it
+  installs its service.
+references:
+- >-
+  https://github.com/elastic/protections-artifacts/blob/7e5ed1dd70919e609e8a48f579406b1ba9f8fe40/behavior/rules/windows/persistence_suspicious_svchost_registry_modification.toml
+identifiers:
+  paths:
+  - C:\Program Files\ForeScout SecureConnector\SecureConnector.exe
+behaviors:
+- id: svchost-group-registry
+  title: Writes a service group under the Svchost registry key
+  description: SecureConnector.exe writes a REG_MULTI_SZ value under HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Svchost,
+    the list of services each svchost.exe group hosts. Elastic lists ForeScout SecureConnector as known benign in
+    its Elastic Defend behavior rule "Suspicious Svchost Registry Modification" and excludes it by path. SigmaHQ
+    has no equivalent rule; the filter is for Elastic Defend and for rules built on the same logic.
+  looks_like:
+  - T1543.003
+  triggers:
+  - type: elastic
+    rule_id: 055ce112-f2ad-418b-bce1-5fbe46e703fc
+    title: Suspicious Svchost Registry Modification
+    url: >-
+      https://github.com/elastic/protections-artifacts/blob/7e5ed1dd70919e609e8a48f579406b1ba9f8fe40/behavior/rules/windows/persistence_suspicious_svchost_registry_modification.toml
+  filters:
+  - logsource:
+      product: windows
+      category: registry_set
+    targets: []
+    selection:
+      Image: C:\Program Files\ForeScout SecureConnector\SecureConnector.exe
+      TargetObject|startswith: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Svchost\
+  abuse_note: >-
+    The writer path needs administrator rights to write, so it holds against a standard user but not against an
+    attacker who already has admin rights. A new svchost group runs its services as SYSTEM: keep alerting on writes
+    to this key by any other process and review new values even from this one.
+  seen_in: []
+created: 2026-12-09
+modified: 2026-12-09

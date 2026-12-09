@@ -1,0 +1,35 @@
+---
+// Hidden, weighted keyword block so Pagefind finds punctuation-heavy tokens
+// (technique IDs, rule UUIDs, executable names) and their split variants.
+import type { Entry } from "../lib/atlas";
+
+interface Props {
+  entry: Entry;
+}
+const { entry } = Astro.props;
+
+const EXE = /[\w.-]+\.(?:exe|dll|sys|ps1|psm1|vbs|js|jse|wsf|bat|cmd|msi|hta|scr)\b/gi;
+
+function strings(v: unknown): string[] {
+  if (Array.isArray(v)) return v.flatMap(strings);
+  return typeof v === "string" ? [v] : [];
+}
+
+const tokens = new Set<string>();
+const addExes = (s: string) => {
+  for (const m of s.matchAll(EXE)) tokens.add(m[0]);
+};
+for (const p of entry.identifiers.paths) addExes(p);
+for (const b of entry.behaviors) {
+  for (const t of b.triggers) {
+    for (const v of [t.rule_id, t.name, t.title]) if (v) tokens.add(v);
+  }
+  for (const id of b.looks_like) tokens.add(id);
+  for (const f of b.filters) {
+    for (const v of Object.values(f.selection)) strings(v).forEach(addExes);
+  }
+}
+const variants = [...tokens].map((t) => t.replace(/[._-]+/g, " ")).filter((v) => !tokens.has(v));
+const text = [...tokens, ...variants].join(" ");
+---
+<div class="sr-only" data-pagefind-weight="5" aria-hidden="true">{text}</div>

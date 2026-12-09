@@ -1,0 +1,10 @@
+The entries and data in data/ and schema/ are licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+Copyright (c) 2026 Ahmet Manga and Benign Behavior Atlas contributors
+
+Full licence text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Exceptions: Sigma filter files derived from SigmaHQ rules remain under the
+Detection Rule License (DRL) 1.1, https://github.com/SigmaHQ/Detection-Rule-License,
+as stated in each file.

@@ -1,0 +1,54 @@
+id: checkmk-agent
+name: Checkmk agent for Windows
+vendor: Checkmk
+category: monitoring
+platforms:
+- windows
+description: >-
+  The Checkmk monitoring agent. Its service (check_mk_agent.exe) starts the agent controller (cmk-agent-ctl.exe),
+  which adds a firewall rule for itself.
+references:
+- >-
+  https://github.com/elastic/protections-artifacts/blob/7e5ed1dd70919e609e8a48f579406b1ba9f8fe40/behavior/rules/windows/defense_evasion_firewall_policy_changed_by_a_suspicious_process.toml
+identifiers:
+  paths:
+  - C:\Program Files\checkmk\service\check_mk_agent.exe
+  - C:\Program Files (x86)\checkmk\service\check_mk_agent.exe
+  - C:\ProgramData\checkmk\agent\bin\cmk-agent-ctl.exe
+behaviors:
+- id: agent-controller-firewall-rule
+  title: Agent controller adds a Windows Firewall rule
+  description: The agent service unpacks cmk-agent-ctl.exe into C:\ProgramData and starts it; the controller then
+    adds an allow rule for itself to the Windows Firewall policy. Elastic's rule pairs a freshly written, unsigned
+    process with that registry write. Elastic lists the Checkmk agent controller as known benign in its Elastic
+    Defend behavior rule "Firewall Policy Changed by a Suspicious Process" and excludes it by path. SigmaHQ has
+    no equivalent rule; the filter is for Elastic Defend and for rules built on the same logic.
+  looks_like:
+  - T1562.004
+  triggers:
+  - type: elastic
+    rule_id: bf072c39-90bc-4b1b-9c78-1d8a9bd6f0e1
+    title: Firewall Policy Changed by a Suspicious Process
+    url: >-
+      https://github.com/elastic/protections-artifacts/blob/7e5ed1dd70919e609e8a48f579406b1ba9f8fe40/behavior/rules/windows/defense_evasion_firewall_policy_changed_by_a_suspicious_process.toml
+  filters:
+  - logsource:
+      product: windows
+      category: process_creation
+    targets: []
+    selection:
+      Image: C:\ProgramData\checkmk\agent\bin\cmk-agent-ctl.exe
+      ParentImage:
+      - C:\Program Files\checkmk\service\check_mk_agent.exe
+      - C:\Program Files (x86)\checkmk\service\check_mk_agent.exe
+    unsupported:
+      cql: >-
+        Falcon events carry only the parent's file name, not its full path, so this filter cannot be expressed without
+        weakening it.
+  abuse_note: 'The controller sits under C:\ProgramData, where any user may create folders: a user who creates the
+    vendor folder before the product is installed owns it. Check that folder''s permissions before deploying the
+    filter. The parent path needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights.'
+  seen_in: []
+created: 2026-12-09
+modified: 2026-12-09

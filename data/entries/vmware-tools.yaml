@@ -1,0 +1,87 @@
+id: vmware-tools
+name: VMware Tools
+vendor: Broadcom
+category: virtualization
+platforms:
+- windows
+description: >-
+  VMware Tools (Broadcom). The behaviors below are documented as known false positives in SigmaHQ rules; each filter
+  is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/create_remote_thread/create_remote_thread_win_susp_uncommon_target_image.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_vmware_vmtoolsd_susp_child_process.yml
+behaviors:
+- id: remote-thread-creation-in-uncommon-target-image
+  title: Trips "Remote Thread Creation In Uncommon Target Image"
+  description: >-
+    SigmaHQ lists VMware Tools as a known false positive of "Remote Thread Creation In Uncommon Target Image" (rule
+    by Florian Roth (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion as full paths,
+    for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1055.003
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: a1a144b7-5c9b-4853-a559-2172be8d4a03
+    title: Remote Thread Creation In Uncommon Target Image
+  filters:
+  - logsource:
+      product: windows
+      category: create_remote_thread
+    targets:
+    - a1a144b7-5c9b-4853-a559-2172be8d4a03
+    selection:
+      SourceImage: C:\Program Files\VMware\VMware Tools\vmtoolsd.exe
+      StartFunction: GetCommandLineW
+      TargetImage:
+      - C:\Windows\System32\notepad.exe
+      - C:\Windows\System32\spoolsv.exe
+    unsupported:
+      kql: >-
+        Defender XDR has no table for this Sysmon event category; write the query against DeviceEvents for the matching
+        ActionType.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Remote
+    Thread Creation In Uncommon Target Image" activity from any other path.
+- id: power-state-scripts
+  title: Trips "VMToolsd Suspicious Child Process"
+  description: >-
+    On power on, power off, suspend and resume, vmtoolsd.exe runs its default batch scripts through cmd.exe. SigmaHQ's
+    "VMToolsd Suspicious Child Process" (rule by bohops, Bhabesh Raj) excludes this in a filter_main block; the
+    filter below is that exclusion as full paths, for older rule versions and for rules built on the same logic.
+  looks_like:
+  - T1059.003
+  seen_in: []
+  triggers:
+  - type: sigma
+    rule_id: 5687f942-867b-4578-ade7-1e341c46e99a
+    title: VMToolsd Suspicious Child Process
+  filters:
+  - logsource:
+      product: windows
+      category: process_creation
+    targets:
+    - 5687f942-867b-4578-ade7-1e341c46e99a
+    selection:
+      ParentImage: C:\Program Files\VMware\VMware Tools\vmtoolsd.exe
+      Image: C:\Windows\System32\cmd.exe
+      CommandLine|contains:
+      - \VMware\VMware Tools\poweron-vm-default.bat
+      - \VMware\VMware Tools\poweroff-vm-default.bat
+      - \VMware\VMware Tools\resume-vm-default.bat
+      - \VMware\VMware Tools\suspend-vm-default.bat
+    unsupported:
+      cql: >-
+        Falcon events carry only the parent's file name, not its full path, so this filter cannot be expressed without
+        weakening it.
+  abuse_note: >-
+    The paths need administrator rights to write, so the filter holds against a standard user but not against an
+    attacker who already has admin rights. The match is on the command line, so a cmd.exe child that merely mentions
+    one of these script names is also hidden; alert when the scripts' content changes, since vmtoolsd.exe runs them
+    as SYSTEM.
+created: 2026-12-08
+modified: 2026-12-09

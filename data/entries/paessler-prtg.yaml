@@ -1,0 +1,189 @@
+id: paessler-prtg
+name: PRTG Network Monitor
+vendor: Paessler
+category: monitoring
+platforms:
+- windows
+description: >-
+  PRTG Network Monitor (Paessler). The behaviors below are documented as known false positives in SigmaHQ rules;
+  each filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_azurewebsites.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_dead_drop_resolvers.yml
+- >-
+  https://github.com/elastic/protections-artifacts/blob/7e5ed1dd70919e609e8a48f579406b1ba9f8fe40/behavior/rules/windows/credential_access_browser_debugging_from_unusual_parent.toml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_browsers_remote_debugging.yml
+behaviors:
+- id: network-connection-initiated-to-azurewebsites-net-by-non-bro
+  title: Trips "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process"
+  description: >-
+    SigmaHQ lists PRTG Network Monitor as a known false positive of "Network Connection Initiated To AzureWebsites.NET
+    By Non-Browser Process" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The
+    filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the
+    same logic.
+  looks_like:
+  - T1102
+  - T1102.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 5c80b618-0dbb-46e6-acbb-03d90bcb6d83
+    title: Network Connection Initiated To AzureWebsites.NET By Non-Browser Process
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - 5c80b618-0dbb-46e6-acbb-03d90bcb6d83
+    selection:
+      Image:
+      - C:\Program Files (x86)\PRTG Network Monitor\PRTG Probe.exe
+      - C:\Program Files\PRTG Network Monitor\PRTG Probe.exe
+      Initiated: 'true'
+      DestinationHostname|endswith: azurewebsites.net
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Network
+    Connection Initiated To AzureWebsites.NET By Non-Browser Process" activity from any other path.
+- id: new-connection-initiated-to-potential-dead-drop-resolver-dom
+  title: Trips "New Connection Initiated To Potential Dead Drop Resolver Domain"
+  description: >-
+    SigmaHQ lists PRTG Network Monitor as a known false positive of "New Connection Initiated To Potential Dead
+    Drop Resolver Domain" (rule by Sorina Ionescu, X__Junior (Nextron Systems)) and excludes it in the rule. The
+    filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the
+    same logic.
+  looks_like:
+  - T1102
+  - T1102.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 297ae038-edc2-4b2e-bb3e-7c5fc94dd5c7
+    title: New Connection Initiated To Potential Dead Drop Resolver Domain
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - 297ae038-edc2-4b2e-bb3e-7c5fc94dd5c7
+    selection:
+      Image:
+      - C:\Program Files (x86)\PRTG Network Monitor\PRTG Probe.exe
+      - C:\Program Files\PRTG Network Monitor\PRTG Probe.exe
+      Initiated: 'true'
+      DestinationHostname|endswith:
+      - .t.me
+      - 0x0.st
+      - 4shared.com
+      - abuse.ch
+      - anonfiles.com
+      - bashupload.com
+      - cdn.discordapp.com
+      - chunk.io
+      - cloudflare.com
+      - ddns.net
+      - discord.com
+      - docs.google.com
+      - drive.google.com
+      - dropbox.com
+      - dropmefiles.com
+      - facebook.com
+      - feeds.rapidfeeds.com
+      - fotolog.com
+      - ghostbin.co/
+      - githubusercontent.com
+      - gofile.io
+      - hastebin.com
+      - imgur.com
+      - livejournal.com
+      - mediafire.com
+      - mega.co.nz
+      - mega.nz
+      - onedrive.com
+      - pages.dev
+      - paste.ee
+      - pastebin.com
+      - pastebin.pl
+      - pastetext.net
+      - pixeldrain.com
+      - privatlab.com
+      - privatlab.net
+      - reddit.com
+      - send.exploit.in
+      - sendspace.com
+      - steamcommunity.com
+      - storage.googleapis.com
+      - technet.microsoft.com
+      - temp.sh
+      - transfer.sh
+      - trycloudflare.com
+      - twitter.com
+      - ufile.io
+      - vimeo.com
+      - w3spaces.com
+      - wetransfer.com
+      - workers.dev
+      - x0.at
+      - youtube.com
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "New
+    Connection Initiated To Potential Dead Drop Resolver Domain" activity from any other path.
+- id: browser-remote-debugging
+  title: Starts Chrome or Edge with a remote debugging port
+  description: >-
+    PRTG's report generator (reporter.exe) drives a Chromium browser through the DevTools protocol, so it starts
+    chrome.exe or msedge.exe with --remote-debugging-* and its own --user-data-dir. Elastic lists PRTG's report
+    generator (reporter.exe) as known benign in its Elastic Defend behavior rule "Browser Debugging from Unusual
+    Parent" and excludes it by path. The same activity trips SigmaHQ's "Browser Started with Remote Debugging",
+    which has no exclusion for it.
+  looks_like:
+  - T1539
+  - T1185
+  triggers:
+  - type: sigma
+    rule_id: b3d34dc5-2efd-4ae3-845f-8ec14921f449
+    title: Browser Started with Remote Debugging
+  - type: elastic
+    rule_id: 09931e34-fe6b-4155-91ec-490d64fb72a2
+    title: Browser Debugging from Unusual Parent
+    url: >-
+      https://github.com/elastic/protections-artifacts/blob/7e5ed1dd70919e609e8a48f579406b1ba9f8fe40/behavior/rules/windows/credential_access_browser_debugging_from_unusual_parent.toml
+  filters:
+  - logsource:
+      product: windows
+      category: process_creation
+    targets:
+    - b3d34dc5-2efd-4ae3-845f-8ec14921f449
+    selection:
+      ParentImage: C:\Program Files (x86)\PRTG Network Monitor\Sensor System\reporter.exe
+      Image:
+      - C:\Program Files\Google\Chrome\Application\chrome.exe
+      - C:\Program Files (x86)\Google\Chrome\Application\chrome.exe
+      - C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+      - C:\Program Files\Microsoft\Edge\Application\msedge.exe
+      CommandLine|contains: ' --remote-debugging-'
+    unsupported:
+      cql: >-
+        Falcon events carry only the parent's file name, not its full path, so this filter cannot be expressed without
+        weakening it.
+  abuse_note: >-
+    The parent path needs administrator rights to write, so it holds against a standard user but not against an
+    attacker who already has admin rights. Cookie theft through the DevTools port looks the same from any parent,
+    so keep alerting when a browser started with remote debugging points --user-data-dir at a real user profile.
+  seen_in: []
+created: 2026-12-09
+modified: 2026-12-09

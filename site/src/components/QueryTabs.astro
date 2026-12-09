@@ -1,0 +1,94 @@
+---
+import { LANGS, LANG_LABEL, type Filter } from "../lib/atlas";
+
+interface Props {
+  filter: Filter;
+  uid: string;
+}
+const { filter, uid } = Astro.props;
+
+const SOURCE_LABEL = { auto: "auto", hand: "hand-verified", unsupported: "not expressible" } as const;
+
+const tabs = [
+  { key: "sigma", label: "Sigma", tag: "source", query: filter.sigma_filter_yaml, note: null as string | null },
+  ...LANGS.map((lang) => {
+    const q = filter.queries[lang];
+    return { key: lang, label: LANG_LABEL[lang], tag: SOURCE_LABEL[q.source], query: q.query, note: q.note };
+  }),
+];
+---
+<div class="tabs" data-tabs>
+  <div class="tablist" role="tablist">
+    {tabs.map((t, i) => (
+      <button
+        type="button"
+        role="tab"
+        id={`${uid}-tab-${t.key}`}
+        aria-controls={`${uid}-panel-${t.key}`}
+        aria-selected={i === 0 ? "true" : "false"}
+        data-tab={t.key}
+      >{t.label}</button>
+    ))}
+  </div>
+  {tabs.map((t, i) => (
+    <div
+      class="panel"
+      role="tabpanel"
+      id={`${uid}-panel-${t.key}`}
+      aria-labelledby={`${uid}-tab-${t.key}`}
+      hidden={i !== 0}
+      data-panel={t.key}
+    >
+      <p class="tag"><span class={`label ${t.tag.replace(/ /g, "-")}`}>{t.tag}</span></p>
+      {t.query ? (
+        <div class="code">
+          <button type="button" class="copy" data-copy>Copy</button>
+          <pre><code>{t.query}</code></pre>
+        </div>
+      ) : (
+        <p class="note">{t.note}</p>
+      )}
+    </div>
+  ))}
+</div>
+
+<style>
+  .tabs { border: 1px solid var(--line); border-radius: 6px; margin: 0.75rem 0; }
+  .tablist { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .tablist button {
+    background: none; border: 0; padding: 0.5rem 0.9rem; cursor: pointer; color: var(--muted);
+    font: inherit; border-bottom: 2px solid transparent;
+  }
+  .tablist button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+  .panel { padding: 0.5rem 0.75rem 0.75rem; }
+  .tag { margin: 0.25rem 0; }
+  .label { font-size: 0.75rem; font-family: var(--mono); padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--panel); }
+  .label.not-expressible { color: var(--warn-fg); background: var(--warn-bg); }
+  .code { position: relative; }
+  .copy {
+    position: absolute; right: 0.4rem; top: 0.4rem; font-size: 0.75rem; cursor: pointer;
+    background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 0.1rem 0.5rem;
+  }
+  .note { color: var(--warn-fg); }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-tabs]")) {
+    const buttons = root.querySelectorAll<HTMLButtonElement>("[data-tab]");
+    const panels = root.querySelectorAll<HTMLElement>("[data-panel]");
+    for (const btn of buttons) {
+      btn.addEventListener("click", () => {
+        for (const b of buttons) b.setAttribute("aria-selected", String(b === btn));
+        for (const p of panels) p.hidden = p.dataset.panel !== btn.dataset.tab;
+      });
+    }
+  }
+  for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+    btn.addEventListener("click", async () => {
+      const code = btn.parentElement?.querySelector("code")?.textContent ?? "";
+      await navigator.clipboard.writeText(code);
+      btn.textContent = "Copied";
+      setTimeout(() => (btn.textContent = "Copy"), 1500);
+    });
+  }
+</script>

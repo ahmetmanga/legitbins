@@ -1,0 +1,97 @@
+id: citrix-workspace-app
+name: Citrix Workspace app (App Protection)
+vendor: Citrix
+category: remote-access
+platforms:
+- windows
+description: 'Citrix Workspace app client. Its App Protection component (appprotection.exe) hooks other processes
+  against keylogging and screen capture by creating remote threads in them.
+
+  '
+references:
+- https://docs.citrix.com/en-us/citrix-workspace-app-for-windows/app-protection
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/persistence_via_application_shimming.toml
+identifiers:
+  signers:
+  - Citrix Systems, Inc.
+  paths:
+  - C:\Program Files (x86)\Citrix\ICA Client\appprotection.exe
+behaviors:
+- id: remote-thread-injection
+  title: appprotection.exe creates remote threads in other processes
+  description: 'Sysmon event 8 shows appprotection.exe creating threads in processes such as notepad.exe and spoolsv.exe,
+    which is how process injection looks.
+
+    '
+  looks_like:
+  - T1055
+  seen_in:
+  - sysmon
+  - crowdstrike
+  triggers:
+  - type: sigma
+    rule_id: a1a144b7-5c9b-4853-a559-2172be8d4a03
+    title: Remote Thread Creation In Uncommon Target Image
+  filters:
+  - logsource:
+      category: create_remote_thread
+      product: windows
+    targets:
+    - a1a144b7-5c9b-4853-a559-2172be8d4a03
+    selection:
+      SourceImage: C:\Program Files (x86)\Citrix\ICA Client\appprotection.exe
+      TargetImage|endswith:
+      - \calc.exe
+      - \mspaint.exe
+      - \notepad.exe
+      - \ping.exe
+      - \spoolsv.exe
+      - \wordpad.exe
+      - \write.exe
+    unsupported:
+      kql: 'Defender XDR has no table for Sysmon event 8. Remote thread creation appears in DeviceEvents (ActionType
+        CreateRemoteThreadApiCall); filter there on InitiatingProcessFolderPath.
+
+        '
+  abuse_note: 'The source path is in Program Files (x86) and needs admin rights to replace, but a DLL loaded into
+    appprotection.exe inherits this trust. Alert on unsigned modules loaded by appprotection.exe and on remote threads
+    it creates in lsass.exe.
+
+    '
+- id: legacy-shim-database
+  title: Installs its legacy compatibility shim with sdbinst.exe
+  description: >-
+    sdbinst.exe is run on the Citrix Workspace app's own CitrixWorkspaceLegacySWDA.sdb. Elastic lists
+    sdbinst.exe installing CitrixWorkspaceLegacySWDA.sdb as known benign in its rule "Potential Application Shimming
+    via Sdbinst" and excludes it by path. The same activity trips SigmaHQ's "Potential Shim Database Persistence
+    via Sdbinst.EXE", which has no exclusion for it.
+  looks_like:
+  - T1546.011
+  triggers:
+  - type: sigma
+    rule_id: 517490a7-115a-48c6-8862-1a481504d5a8
+    title: Potential Shim Database Persistence via Sdbinst.EXE
+  - type: elastic
+    rule_id: fd4a992d-6130-4802-9ff8-829b89ae801f
+    title: Potential Application Shimming via Sdbinst
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/persistence_via_application_shimming.toml
+  filters:
+  - logsource:
+      product: windows
+      category: process_creation
+    targets:
+    - 517490a7-115a-48c6-8862-1a481504d5a8
+    selection:
+      Image:
+      - C:\Windows\System32\sdbinst.exe
+      - C:\Windows\SysWOW64\sdbinst.exe
+      CommandLine|contains: \Citrix\ICA Client\CitrixWorkspaceLegacySWDA.sdb
+  abuse_note: >-
+    The .sdb file sits under Program Files (x86), which needs administrator rights to write, but the filter matches
+    the command line, which any caller of sdbinst.exe chooses: an admin-level attacker can pass this path with a
+    replaced file. Alert when the file's hash changes.
+  seen_in: []
+created: 2026-12-08
+modified: 2026-12-09

@@ -1,0 +1,49 @@
+id: kaspersky-security-windows-server
+name: Kaspersky Security for Windows Server
+vendor: Kaspersky
+category: security-agent
+platforms:
+- windows
+description: The Kaspersky Security for Windows Server service (kavfs.exe) registers a shim database.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_persistence_shim_database.yml
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/persistence_app_compat_shim.toml
+identifiers:
+  paths:
+  - C:\Program Files (x86)\Kaspersky Lab\Kaspersky Security for Windows Server\kavfs.exe
+behaviors:
+- id: shim-database-install
+  title: Registers a custom application compatibility shim database
+  description: Kaspersky Security for Windows Server registers its own .sdb shim database under AppCompatFlags\Custom.
+    Elastic lists Kaspersky Security for Windows Server as known benign in its rule "Installation of Custom Shim
+    Databases" and excludes it by path. The same activity trips SigmaHQ's "Potential Persistence Via Shim Database
+    Modification", which has no exclusion for it.
+  looks_like:
+  - T1546.011
+  triggers:
+  - type: sigma
+    rule_id: dfb5b4e8-91d0-4291-b40a-e3b0d3942c45
+    title: Potential Persistence Via Shim Database Modification
+  - type: elastic
+    rule_id: c5ce48a6-7f57-4ee8-9313-3d0024caee10
+    title: Installation of Custom Shim Databases
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/persistence_app_compat_shim.toml
+  filters:
+  - logsource:
+      product: windows
+      category: registry_set
+    targets:
+    - dfb5b4e8-91d0-4291-b40a-e3b0d3942c45
+    selection:
+      Image: C:\Program Files (x86)\Kaspersky Lab\Kaspersky Security for Windows Server\kavfs.exe
+      TargetObject|contains: \AppCompatFlags\Custom\
+  abuse_note: >-
+    The path needs administrator rights to write, so it holds against a standard user but not against an attacker
+    who already has admin rights. Shims can inject DLLs into any application, so record the .sdb names the product
+    registers and alert on any other shim, and on .sdb files outside the product's folder.
+  seen_in: []
+created: &id001 2026-12-09
+modified: *id001

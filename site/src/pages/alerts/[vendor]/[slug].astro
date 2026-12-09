@@ -1,0 +1,24 @@
+---
+import Base from "../../../layouts/Base.astro";
+import BehaviorList from "../../../components/BehaviorList.astro";
+import { getAtlas, slugify, type AlertRecord } from "../../../lib/atlas";
+
+export function getStaticPaths() {
+  return Object.values(getAtlas().alerts).map((alert) => ({
+    params: { vendor: alert.vendor, slug: slugify(alert.name) },
+    props: { alert },
+  }));
+}
+
+interface Props {
+  alert: AlertRecord;
+}
+const { alert } = Astro.props;
+const VENDOR = { crowdstrike: "CrowdStrike Falcon", defender: "Microsoft Defender for Endpoint" };
+---
+<Base title={alert.name}>
+  <p class="muted">{VENDOR[alert.vendor]} detection</p>
+  <h1>{alert.name}</h1>
+  <h2>Known benign triggers</h2>
+  <BehaviorList refs={alert.behaviors} />
+</Base>

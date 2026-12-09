@@ -1,0 +1,87 @@
+id: manageengine
+name: ManageEngine (Endpoint Central, ADManager Plus)
+vendor: Zoho
+category: endpoint-mgmt
+platforms:
+- windows
+description: >-
+  ManageEngine (Endpoint Central, ADManager Plus) (Zoho). The behaviors below are documented as known false positives
+  in SigmaHQ rules; each filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_fltmc_unload_driver.yml
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/credential_access_kerberoasting_unusual_process.toml
+behaviors:
+- id: filter-driver-unloaded-via-fltmc-exe
+  title: Trips "Filter Driver Unloaded Via Fltmc.EXE"
+  description: >-
+    SigmaHQ lists ManageEngine (Endpoint Central, ADManager Plus) as a known false positive of "Filter Driver Unloaded
+    Via Fltmc.EXE" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The filter below
+    is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1070
+  - T1685
+  - T1685.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 4931188c-178e-4ee7-a348-39e8a7a56821
+    title: Filter Driver Unloaded Via Fltmc.EXE
+  filters:
+  - logsource:
+      product: windows
+      category: process_creation
+    targets:
+    - 4931188c-178e-4ee7-a348-39e8a7a56821
+    selection:
+      ParentImage: C:\Program Files (x86)\ManageEngine\uems_agent\bin\dcfaservice64.exe
+      CommandLine|endswith: unload DFMFilter
+    unsupported:
+      cql: >-
+        Falcon events carry only the parent's file name, not its full path, so this filter cannot be expressed without
+        weakening it.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Filter
+    Driver Unloaded Via Fltmc.EXE" activity from any other path.
+- id: kerberos-from-patch-scan
+  title: Kerberos traffic from a non-LSASS process
+  description: >-
+    ManageEngine Endpoint Central's patch scanner talks Kerberos (TCP/UDP 88) to domain controllers itself instead
+    of through LSASS. Elastic lists ManageEngine Endpoint Central's patch scanner as known benign in its rule "Kerberos
+    Traffic from Unusual Process" and excludes it by path. The same activity trips SigmaHQ's "Uncommon Outbound
+    Kerberos Connection", which has no exclusion for it.
+  looks_like:
+  - T1558.003
+  triggers:
+  - type: sigma
+    rule_id: e54979bd-c5f9-4d6c-967b-a04b19ac4c74
+    title: Uncommon Outbound Kerberos Connection
+  - type: elastic
+    rule_id: 897dc6b5-b39f-432a-8d75-d3730d50c782
+    title: Kerberos Traffic from Unusual Process
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/credential_access_kerberoasting_unusual_process.toml
+  filters:
+  - logsource:
+      product: windows
+      category: network_connection
+    targets:
+    - e54979bd-c5f9-4d6c-967b-a04b19ac4c74
+    selection:
+      Image: C:\Program Files (x86)\DesktopCentral_Agent\bin\dcpatchscan.exe
+      DestinationPort: 88
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path needs administrator rights to write, so it holds against a standard user but not against an attacker
+    who already has admin rights. Kerberoasting and ticket requests made by code running inside dcpatchscan.exe
+    (a plugin, a script it runs, or injected code) would also be hidden. Keep alerting on Kerberos traffic from
+    any other process and on bursts of TGS requests for many SPNs.
+  seen_in: []
+created: 2026-12-08
+modified: 2026-12-09

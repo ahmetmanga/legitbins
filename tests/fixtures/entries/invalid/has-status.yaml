@@ -1,0 +1,43 @@
+id: has-status
+name: VMware Horizon Agent
+vendor: Omnissa
+category: virtualization
+platforms: [windows]
+description: >
+  Agent installed on Horizon virtual desktops and RDS hosts. It queries the domain
+  controller topology during session and agent health operations.
+references:
+  - https://docs.omnissa.com/
+identifiers:
+  signers: ["VMware, Inc."]
+  paths: ['C:\Program Files\VMware\VMware View\Agent\bin\vmware-svi-ga.exe']
+behaviors:
+  - id: nltest-dc-discovery
+    title: Spawns nltest.exe to locate a domain controller
+    description: >
+      The guest agent runs nltest /dsgetdc with /pdc to find the primary domain
+      controller, which matches domain-trust and DC discovery detections.
+    looks_like: [T1482]
+    seen_in: [sysmon, crowdstrike]
+    triggers:
+      - type: sigma
+        rule_id: 5cc90652-4cbd-4241-aa3b-4b462fa5a248
+        title: Fixture nltest recon rule
+    filters:
+      - logsource: {category: process_creation, product: windows}
+        targets: [5cc90652-4cbd-4241-aa3b-4b462fa5a248]
+        selection:
+          Image: 'C:\Windows\System32\nltest.exe'
+          ParentImage|endswith: '\vmware-svi-ga.exe'
+          CommandLine|contains: ['/dsgetdc:', '/pdc']
+    abuse_note: >
+      An attacker can name a binary vmware-svi-ga.exe in any folder; the parent filter
+      only matches the file name in some EDRs, so pair it with the command line pattern
+      and review nltest runs that query trusts (/domain_trusts) instead of /dsgetdc.
+    verified:
+      - by: fixture
+        product_version: "8.x"
+        date: 2026-11
+status: verified
+created: 2026-12-08
+modified: 2026-12-08

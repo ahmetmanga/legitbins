@@ -1,0 +1,73 @@
+---
+import Base from "../../../layouts/Base.astro";
+import BehaviorList from "../../../components/BehaviorList.astro";
+import { LANGS, LANG_LABEL, getAtlas, getBehavior, type Filter, type RuleRecord } from "../../../lib/atlas";
+
+export function getStaticPaths() {
+  return Object.values(getAtlas().rules).map((rule) => ({
+    params: { source: rule.source, id: rule.rule_id },
+    props: { rule },
+  }));
+}
+
+interface Props {
+  rule: RuleRecord;
+}
+const { rule } = Astro.props;
+const atlas = getAtlas();
+const SOURCE_LABEL = { sigma: "Sigma rule", elastic: "Elastic prebuilt rule", "splunk-escu": "Splunk ESCU detection" };
+
+const filters: { label: string; filter: Filter }[] = [];
+for (const ref of rule.behaviors) {
+  const { entry, behavior } = getBehavior(ref);
+  for (const f of behavior.filters) {
+    if (f.targets.includes(rule.rule_id)) filters.push({ label: `${entry.name}: ${behavior.title}`, filter: f });
+  }
+}
+const ruleFile = rule.url ? rule.url.split("/").pop() : `${rule.rule_id}.yml`;
+const command = (lang: (typeof LANGS)[number], f: Filter) => {
+  const b = atlas.backends[lang];
+  const pipes = b.pipelines.map((p) => `-p ${p}`).join(" ");
+  return `sigma convert -t ${b.target} ${pipes} --filter ${f.filter_id}.yml ${ruleFile}`;
+};
+---
+<Base title={rule.title}>
+  <p class="muted">{SOURCE_LABEL[rule.source]}</p>
+  <h1>{rule.title}</h1>
+  <p>
+    <code>{rule.rule_id}</code>
+    {rule.url && <> · <a href={rule.url} rel="noopener">view rule source ↗</a></>}
+    {rule.source === "sigma" && <span class="muted"> · SigmaHQ {atlas.sigmahq_tag}</span>}
+  </p>
+
+  <h2>Known benign triggers</h2>
+  <BehaviorList refs={rule.behaviors} />
+
+  {rule.source === "sigma" && filters.length > 0 && (
+    <section>
+      <h2>Tune this rule with sigma-cli</h2>
+      <p>
+        Save each filter below next to your copy of <code>{ruleFile}</code>, then convert the rule with
+        the filter applied. Review every filter against your own environment first.
+      </p>
+      {filters.map(({ label, filter }) => (
+        <div class="filter">
+          <h3>{label}</h3>
+          <p class="muted">Save as <code>{filter.filter_id}.yml</code></p>
+          <pre><code>{filter.sigma_filter_yaml}</code></pre>
+          <table>
+            {LANGS.map((lang) => (
+              <tr><th>{LANG_LABEL[lang]}</th><td><code>{command(lang, filter)}</code></td></tr>
+            ))}
+          </table>
+        </div>
+      ))}
+      <p><a href="/downloads/sigma-filters.zip">Download all filters (zip)</a></p>
+    </section>
+  )}
+</Base>
+
+<style>
+  .filter { margin: 1.25rem 0; }
+  th { width: 6rem; color: var(--muted); font-weight: 500; }
+</style>

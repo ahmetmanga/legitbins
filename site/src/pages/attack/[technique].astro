@@ -1,0 +1,24 @@
+---
+import Base from "../../layouts/Base.astro";
+import BehaviorList from "../../components/BehaviorList.astro";
+import { attackUrl, getAtlas, type Ref } from "../../lib/atlas";
+
+export function getStaticPaths() {
+  return Object.entries(getAtlas().attack).map(([technique, refs]) => ({
+    params: { technique },
+    props: { refs },
+  }));
+}
+
+interface Props {
+  refs: Ref[];
+}
+const { technique } = Astro.params;
+const { refs } = Astro.props;
+---
+<Base title={`${technique} look-alikes`}>
+  <p class="muted"><a href="/attack/">ATT&amp;CK</a></p>
+  <h1>Benign behaviors that look like {technique}</h1>
+  <p><a href={attackUrl(technique!)} rel="noopener">{technique} on MITRE ATT&amp;CK ↗</a></p>
+  <BehaviorList refs={refs} />
+</Base>

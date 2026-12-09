@@ -1,0 +1,34 @@
+---
+import Base from "../../layouts/Base.astro";
+import BehaviorList from "../../components/BehaviorList.astro";
+import { getAtlas, type Ref } from "../../lib/atlas";
+
+const LABEL: Record<string, string> = {
+  sysmon: "Sysmon",
+  "windows-security": "Windows Security log",
+  crowdstrike: "CrowdStrike Falcon",
+  defender: "Microsoft Defender for Endpoint",
+};
+
+export function getStaticPaths() {
+  const refs = new Map<string, Ref[]>();
+  for (const e of getAtlas().entries) {
+    for (const b of e.behaviors) {
+      for (const s of b.seen_in) {
+        refs.set(s, [...(refs.get(s) ?? []), { entry_id: e.id, behavior_id: b.id }]);
+      }
+    }
+  }
+  return [...refs.entries()].map(([name, list]) => ({ params: { name }, props: { refs: list } }));
+}
+
+interface Props {
+  refs: Ref[];
+}
+const { name } = Astro.params;
+const { refs } = Astro.props;
+---
+<Base title={`Seen in ${LABEL[name!] ?? name}`}>
+  <h1>Behaviors seen in {LABEL[name!] ?? name}</h1>
+  <BehaviorList refs={refs} />
+</Base>

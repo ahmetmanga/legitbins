@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atlas"
+version = "0.1.0"
+description = "Build tooling for the Benign Behavior Atlas"
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic>=2.7,<3",
+  "PyYAML>=6",
+  "certifi>=2024.2.2",
+  "pysigma==1.5.1",
+  "pysigma-backend-splunk==2.1.0",
+  "pysigma-backend-elasticsearch==2.1.1",
+  "pysigma-backend-kusto==1.0.1",
+  "pysigma-backend-crowdstrike==3.0.0",
+  "pysigma-pipeline-sysmon==2.0.0",
+  "pysigma-pipeline-windows==2.0.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+atlas = "atlas.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

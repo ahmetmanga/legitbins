@@ -1,0 +1,190 @@
+id: seamonkey
+name: SeaMonkey
+vendor: SeaMonkey Project
+category: browser
+platforms:
+- windows
+description: >-
+  SeaMonkey (SeaMonkey Project). The behaviors below are documented as known false positives in SigmaHQ
+  rules; each filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/dns_query/dns_query_win_domain_azurewebsites.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_azurewebsites.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_dead_drop_resolvers.yml
+behaviors:
+- id: dns-query-to-azurewebsites-net-by-non-browser-process
+  title: Trips "DNS Query To AzureWebsites.NET By Non-Browser Process"
+  description: >-
+    SigmaHQ lists SeaMonkey as a known false positive of "DNS Query To AzureWebsites.NET By Non-Browser
+    Process" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The filter
+    below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on
+    the same logic.
+  looks_like:
+  - T1219.002
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: e043f529-8514-4205-8ab0-7f7d2927b400
+    title: DNS Query To AzureWebsites.NET By Non-Browser Process
+  filters:
+  - logsource:
+      product: windows
+      category: dns_query
+    targets:
+    - e043f529-8514-4205-8ab0-7f7d2927b400
+    selection:
+      Image:
+      - C:\Program Files\SeaMonkey\*\seamonkey.exe
+      - C:\Program Files\SeaMonkey\seamonkey.exe
+      - C:\Program Files (x86)\SeaMonkey\*\seamonkey.exe
+      - C:\Program Files (x86)\SeaMonkey\seamonkey.exe
+      QueryName|endswith: azurewebsites.net
+    unsupported:
+      kql: >-
+        Defender XDR has no table for this Sysmon event category; write the query against DeviceEvents
+        for the matching ActionType.
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike
+        Query Language events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but
+    not against an attacker who already has admin rights. Keep alerting on unsigned modules loaded by
+    this binary and on "DNS Query To AzureWebsites.NET By Non-Browser Process" activity from any other
+    path.
+- id: network-connection-initiated-to-azurewebsites-net-by-non-bro
+  title: Trips "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process"
+  description: >-
+    SigmaHQ lists SeaMonkey as a known false positive of "Network Connection Initiated To AzureWebsites.NET
+    By Non-Browser Process" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the
+    rule. The filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR
+    rules built on the same logic.
+  looks_like:
+  - T1102
+  - T1102.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 5c80b618-0dbb-46e6-acbb-03d90bcb6d83
+    title: Network Connection Initiated To AzureWebsites.NET By Non-Browser Process
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - 5c80b618-0dbb-46e6-acbb-03d90bcb6d83
+    selection:
+      Image:
+      - C:\Program Files\SeaMonkey\*\seamonkey.exe
+      - C:\Program Files\SeaMonkey\seamonkey.exe
+      - C:\Program Files (x86)\SeaMonkey\*\seamonkey.exe
+      - C:\Program Files (x86)\SeaMonkey\seamonkey.exe
+      Initiated: 'true'
+      DestinationHostname|endswith: azurewebsites.net
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike
+        Query Language events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but
+    not against an attacker who already has admin rights. Keep alerting on unsigned modules loaded by
+    this binary and on "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process" activity
+    from any other path.
+- id: new-connection-initiated-to-potential-dead-drop-resolver-dom
+  title: Trips "New Connection Initiated To Potential Dead Drop Resolver Domain"
+  description: >-
+    SigmaHQ lists SeaMonkey as a known false positive of "New Connection Initiated To Potential Dead Drop
+    Resolver Domain" (rule by Sorina Ionescu, X__Junior (Nextron Systems)) and excludes it in the rule.
+    The filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules
+    built on the same logic.
+  looks_like:
+  - T1102
+  - T1102.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 297ae038-edc2-4b2e-bb3e-7c5fc94dd5c7
+    title: New Connection Initiated To Potential Dead Drop Resolver Domain
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - 297ae038-edc2-4b2e-bb3e-7c5fc94dd5c7
+    selection:
+      Image:
+      - C:\Program Files\SeaMonkey\*\seamonkey.exe
+      - C:\Program Files\SeaMonkey\seamonkey.exe
+      - C:\Program Files (x86)\SeaMonkey\*\seamonkey.exe
+      - C:\Program Files (x86)\SeaMonkey\seamonkey.exe
+      Initiated: 'true'
+      DestinationHostname|endswith:
+      - .t.me
+      - 0x0.st
+      - 4shared.com
+      - abuse.ch
+      - anonfiles.com
+      - bashupload.com
+      - cdn.discordapp.com
+      - chunk.io
+      - cloudflare.com
+      - ddns.net
+      - discord.com
+      - docs.google.com
+      - drive.google.com
+      - dropbox.com
+      - dropmefiles.com
+      - facebook.com
+      - feeds.rapidfeeds.com
+      - fotolog.com
+      - ghostbin.co/
+      - githubusercontent.com
+      - gofile.io
+      - hastebin.com
+      - imgur.com
+      - livejournal.com
+      - mediafire.com
+      - mega.co.nz
+      - mega.nz
+      - onedrive.com
+      - pages.dev
+      - paste.ee
+      - pastebin.com
+      - pastebin.pl
+      - pastetext.net
+      - pixeldrain.com
+      - privatlab.com
+      - privatlab.net
+      - reddit.com
+      - send.exploit.in
+      - sendspace.com
+      - steamcommunity.com
+      - storage.googleapis.com
+      - technet.microsoft.com
+      - temp.sh
+      - transfer.sh
+      - trycloudflare.com
+      - twitter.com
+      - ufile.io
+      - vimeo.com
+      - w3spaces.com
+      - wetransfer.com
+      - workers.dev
+      - x0.at
+      - youtube.com
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike
+        Query Language events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but
+    not against an attacker who already has admin rights. Keep alerting on unsigned modules loaded by
+    this binary and on "New Connection Initiated To Potential Dead Drop Resolver Domain" activity from
+    any other path.
+created: &id001 2026-12-09
+modified: *id001

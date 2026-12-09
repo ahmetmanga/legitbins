@@ -1,0 +1,572 @@
+{
+  "$defs": {
+    "Behavior": {
+      "additionalProperties": false,
+      "properties": {
+        "abuse_note": {
+          "title": "Abuse Note",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "filters": {
+          "items": {
+            "$ref": "#/$defs/Filter"
+          },
+          "minItems": 1,
+          "title": "Filters",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "lab_reproduced": {
+          "default": false,
+          "title": "Lab Reproduced",
+          "type": "boolean"
+        },
+        "looks_like": {
+          "default": [],
+          "items": {
+            "pattern": "^T\\d{4}(\\.\\d{3})?$",
+            "type": "string"
+          },
+          "title": "Looks Like",
+          "type": "array"
+        },
+        "sample_events": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SampleEvent"
+          },
+          "title": "Sample Events",
+          "type": "array"
+        },
+        "seen_in": {
+          "default": [],
+          "items": {
+            "enum": [
+              "sysmon",
+              "windows-security",
+              "crowdstrike",
+              "defender"
+            ],
+            "type": "string"
+          },
+          "title": "Seen In",
+          "type": "array"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "triggers": {
+          "items": {
+            "$ref": "#/$defs/Trigger"
+          },
+          "minItems": 1,
+          "title": "Triggers",
+          "type": "array"
+        },
+        "vendor_suppression": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VendorSuppression"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "verified": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Verification"
+          },
+          "title": "Verified",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "triggers",
+        "filters",
+        "abuse_note"
+      ],
+      "title": "Behavior",
+      "type": "object"
+    },
+    "CrowdStrikeIOAExclusion": {
+      "additionalProperties": false,
+      "properties": {
+        "command_line_regex": {
+          "title": "Command Line Regex",
+          "type": "string"
+        },
+        "image_filename_regex": {
+          "title": "Image Filename Regex",
+          "type": "string"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "image_filename_regex",
+        "command_line_regex",
+        "note"
+      ],
+      "title": "CrowdStrikeIOAExclusion",
+      "type": "object"
+    },
+    "DefenderSuppression": {
+      "additionalProperties": false,
+      "properties": {
+        "conditions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Conditions",
+          "type": "object"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "conditions",
+        "note"
+      ],
+      "title": "DefenderSuppression",
+      "type": "object"
+    },
+    "Filter": {
+      "additionalProperties": false,
+      "properties": {
+        "logsource": {
+          "$ref": "#/$defs/SigmaLogsource"
+        },
+        "overrides": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "propertyNames": {
+            "enum": [
+              "splunk",
+              "elastic",
+              "kql",
+              "cql"
+            ]
+          },
+          "title": "Overrides",
+          "type": "object"
+        },
+        "selection": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "minProperties": 1,
+          "title": "Selection",
+          "type": "object"
+        },
+        "targets": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Targets",
+          "type": "array"
+        },
+        "unsupported": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "propertyNames": {
+            "enum": [
+              "splunk",
+              "elastic",
+              "kql",
+              "cql"
+            ]
+          },
+          "title": "Unsupported",
+          "type": "object"
+        }
+      },
+      "required": [
+        "logsource",
+        "selection"
+      ],
+      "title": "Filter",
+      "type": "object"
+    },
+    "Identifiers": {
+      "additionalProperties": false,
+      "properties": {
+        "hashes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Hashes",
+          "type": "array"
+        },
+        "paths": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Paths",
+          "type": "array"
+        },
+        "signers": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Signers",
+          "type": "array"
+        }
+      },
+      "title": "Identifiers",
+      "type": "object"
+    },
+    "SampleEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "title": "Data",
+          "type": "string"
+        },
+        "event_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Id"
+        },
+        "provenance": {
+          "enum": [
+            "lab",
+            "sanitized-field"
+          ],
+          "title": "Provenance",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "sysmon",
+            "windows-security",
+            "crowdstrike",
+            "defender"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "provenance",
+        "data"
+      ],
+      "title": "SampleEvent",
+      "type": "object"
+    },
+    "SigmaLogsource": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category"
+        },
+        "product": {
+          "title": "Product",
+          "type": "string"
+        },
+        "service": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service"
+        }
+      },
+      "required": [
+        "product"
+      ],
+      "title": "SigmaLogsource",
+      "type": "object"
+    },
+    "Trigger": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "rule_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rule Id"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "type": {
+          "enum": [
+            "sigma",
+            "elastic",
+            "splunk-escu",
+            "crowdstrike",
+            "defender"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Trigger",
+      "type": "object"
+    },
+    "VendorSuppression": {
+      "additionalProperties": false,
+      "properties": {
+        "crowdstrike": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CrowdStrikeIOAExclusion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "defender": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DefenderSuppression"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "VendorSuppression",
+      "type": "object"
+    },
+    "Verification": {
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "title": "By",
+          "type": "string"
+        },
+        "date": {
+          "pattern": "^\\d{4}-\\d{2}$",
+          "title": "Date",
+          "type": "string"
+        },
+        "product_version": {
+          "title": "Product Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "by",
+        "product_version",
+        "date"
+      ],
+      "title": "Verification",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "behaviors": {
+      "items": {
+        "$ref": "#/$defs/Behavior"
+      },
+      "minItems": 1,
+      "title": "Behaviors",
+      "type": "array"
+    },
+    "category": {
+      "enum": [
+        "oem-utility",
+        "endpoint-mgmt",
+        "monitoring",
+        "security-agent",
+        "remote-access",
+        "dev-tool",
+        "collaboration",
+        "browser",
+        "virtualization",
+        "backup",
+        "other"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "created": {
+      "format": "date",
+      "title": "Created",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "identifiers": {
+      "$ref": "#/$defs/Identifiers",
+      "default": {
+        "hashes": [],
+        "paths": [],
+        "signers": []
+      }
+    },
+    "modified": {
+      "format": "date",
+      "title": "Modified",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "platforms": {
+      "items": {
+        "enum": [
+          "windows",
+          "linux"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Platforms",
+      "type": "array"
+    },
+    "references": {
+      "default": [],
+      "items": {
+        "format": "uri",
+        "maxLength": 2083,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "References",
+      "type": "array"
+    },
+    "vendor": {
+      "title": "Vendor",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "vendor",
+    "category",
+    "platforms",
+    "description",
+    "behaviors",
+    "created",
+    "modified"
+  ],
+  "title": "Entry",
+  "type": "object"
+}

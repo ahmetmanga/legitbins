@@ -1,0 +1,52 @@
+id: n-able-automation-manager
+name: N-able Automation Manager agent
+vendor: N-able
+category: endpoint-mgmt
+platforms:
+- windows
+description: >-
+  The Automation Manager agent of N-able's RMM platforms sets EnableScriptBlockLogging to 0 on managed hosts.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_powershell_logging_disabled.yml
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/defense_evasion_disable_posh_scriptblocklogging.toml
+identifiers:
+  paths:
+  - C:\Program Files (x86)\N-able Technologies\AutomationManagerAgent\AutomationManager.AgentService.exe
+behaviors:
+- id: scriptblock-logging-disabled
+  title: Turns off PowerShell script block logging
+  description: >-
+    The agent service sets EnableScriptBlockLogging to 0. Elastic
+    lists the Automation Manager agent as known benign in its rule "PowerShell Script Block Logging Disabled" and
+    excludes it by path. The same activity trips SigmaHQ's "PowerShell Logging Disabled Via Registry Key Tampering",
+    which has no exclusion for it.
+  looks_like:
+  - T1562.002
+  triggers:
+  - type: sigma
+    rule_id: fecfd1a1-cc78-4313-a1ea-2ee2e8ec27a7
+    title: PowerShell Logging Disabled Via Registry Key Tampering
+  - type: elastic
+    rule_id: 818e23e6-2094-4f0e-8c01-22d30f3506c6
+    title: PowerShell Script Block Logging Disabled
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/defense_evasion_disable_posh_scriptblocklogging.toml
+  filters:
+  - logsource:
+      product: windows
+      category: registry_set
+    targets:
+    - fecfd1a1-cc78-4313-a1ea-2ee2e8ec27a7
+    selection:
+      Image: C:\Program Files (x86)\N-able Technologies\AutomationManagerAgent\AutomationManager.AgentService.exe
+      TargetObject|endswith: \PowerShell\ScriptBlockLogging\EnableScriptBlockLogging
+  abuse_note: >-
+    The path needs administrator rights to write, so it holds against a standard user but not against an attacker
+    who already has admin rights. RMM agents run whatever the RMM console sends, and attackers abuse stolen RMM
+    access; with script block logging off, those scripts leave no 4104 events. Re-enforce logging by GPO where you
+    can and keep RMM console activity under audit.
+  seen_in: []
+created: &id001 2026-12-09
+modified: *id001

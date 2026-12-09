@@ -1,0 +1,51 @@
+id: telegram-desktop
+name: Telegram Desktop
+vendor: Telegram
+category: collaboration
+platforms:
+- windows
+description: >-
+  Telegram Desktop (Telegram). The behaviors below are documented as known false positives in SigmaHQ
+  rules; each filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_dead_drop_resolvers.yml
+behaviors:
+- id: new-connection-initiated-to-potential-dead-drop-resolver-dom
+  title: Trips "New Connection Initiated To Potential Dead Drop Resolver Domain"
+  description: >-
+    SigmaHQ lists Telegram Desktop as a known false positive of "New Connection Initiated To Potential
+    Dead Drop Resolver Domain" (rule by Sorina Ionescu, X__Junior (Nextron Systems)) and excludes it in
+    the rule. The filter below is that exclusion as full paths, for older rule versions and for SIEM or
+    EDR rules built on the same logic.
+  looks_like:
+  - T1102
+  - T1102.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 297ae038-edc2-4b2e-bb3e-7c5fc94dd5c7
+    title: New Connection Initiated To Potential Dead Drop Resolver Domain
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - 297ae038-edc2-4b2e-bb3e-7c5fc94dd5c7
+    selection:
+      Image:
+      - C:\Users\*\AppData\Roaming\Telegram Desktop\*\Telegram.exe
+      - C:\Users\*\AppData\Roaming\Telegram Desktop\Telegram.exe
+      DestinationHostname|endswith: .t.me
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike
+        Query Language events.
+  abuse_note: >-
+    The path in this filter is writable by the user (or by every user, under ProgramData), so anyone running
+    code as that user can drop a binary with this name there and inherit the exclusion. Check the file's
+    signer in your EDR before trusting it, and keep alerting when the behavior behind "New Connection
+    Initiated To Potential Dead Drop Resolver Domain" comes from the same name in any other folder.
+created: &id001 2026-12-09
+modified: *id001

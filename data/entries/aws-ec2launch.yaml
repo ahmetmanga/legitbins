@@ -1,0 +1,46 @@
+id: aws-ec2launch
+name: EC2Launch
+vendor: Amazon Web Services
+category: endpoint-mgmt
+platforms:
+- windows
+description: >-
+  EC2Launch (Amazon Web Services). The behaviors below are documented as known false positives in SigmaHQ rules;
+  each filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_desktop_background_change.yml
+behaviors:
+- id: potentially-suspicious-desktop-background-change-via-registr
+  title: Trips "Potentially Suspicious Desktop Background Change Via Registry"
+  description: >-
+    SigmaHQ lists EC2Launch as a known false positive of "Potentially Suspicious Desktop Background Change Via Registry"
+    (rule by Nasreddine Bencherchali (Nextron Systems), Stephen Lincoln @slincoln-aiq (AttackIQ)) and excludes it
+    in the rule. The filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules
+    built on the same logic.
+  looks_like:
+  - T1112
+  - T1491.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 85b88e05-dadc-430b-8a9e-53ff1cd30aae
+    title: Potentially Suspicious Desktop Background Change Via Registry
+  filters:
+  - logsource:
+      product: windows
+      category: registry_set
+    targets:
+    - 85b88e05-dadc-430b-8a9e-53ff1cd30aae
+    selection:
+      Image:
+      - C:\Program Files\Amazon\EC2Launch\EC2Launch.exe
+      - C:\Program Files (x86)\Amazon\EC2Launch\EC2Launch.exe
+      TargetObject|endswith: \Control Panel\Desktop\Wallpaper
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Potentially
+    Suspicious Desktop Background Change Via Registry" activity from any other path.
+created: &id001 2026-12-08
+modified: *id001

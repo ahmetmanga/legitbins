@@ -1,0 +1,64 @@
+id: bitdefender-gravityzone
+name: GravityZone Endpoint Security
+vendor: Bitdefender
+category: security-agent
+platforms:
+- windows
+description: >-
+  Bitdefender GravityZone endpoint agent (Endpoint Security Tools). The agent and its installer unload
+  their own file-system minifilters with fltMC.exe during install, upgrade and repair. Elastic's
+  "Potential Evasion via Filter Manager" rule excludes these parent paths; the same command trips the
+  SigmaHQ fltMC unload rule.
+references:
+- https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_fltmc_unload_driver.yml
+- https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_via_filter_manager.toml
+identifiers:
+  paths:
+  - C:\Program Files\Bitdefender\Endpoint Security\EPSecurityService.exe
+  - C:\Program Files\Bitdefender\Endpoint Security\installer\installer.exe
+behaviors:
+- id: fltmc-unload-during-update
+  title: Unloads its minifilter with fltMC.exe
+  description: >-
+    During install, upgrade or repair the GravityZone service or installer runs
+    "fltMC.exe unload <driver>" for its own filter driver. Elastic lists these parent paths as known
+    benign in its rule; SigmaHQ's rule has no Bitdefender exclusion, so it alerts on every agent update.
+  looks_like:
+  - T1562.001
+  seen_in:
+  - sysmon
+  - crowdstrike
+  - defender
+  triggers:
+  - type: sigma
+    rule_id: 4931188c-178e-4ee7-a348-39e8a7a56821
+    title: Filter Driver Unloaded Via Fltmc.EXE
+  - type: elastic
+    rule_id: 06dceabf-adca-48af-ac79-ffdf4c3b1e9a
+    title: Potential Evasion via Filter Manager
+    url: https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_via_filter_manager.toml
+  filters:
+  - logsource:
+      product: windows
+      category: process_creation
+    targets:
+    - 4931188c-178e-4ee7-a348-39e8a7a56821
+    selection:
+      Image: C:\Windows\System32\fltMC.exe
+      ParentImage:
+      - C:\Program Files\Bitdefender\Endpoint Security\EPSecurityService.exe
+      - C:\Program Files\Bitdefender\Endpoint Security\installer\installer.exe
+      - C:\Program Files\Bitdefender\Bitdefender Security\productcfg.exe
+      - C:\Program Files\Bitdefender\Bitdefender Security\bdservicehost.exe
+      CommandLine|contains: unload
+    unsupported:
+      cql: >-
+        Falcon events carry only the parent's file name, not its full path, so this filter cannot be
+        expressed without trusting any process with one of these names in any folder.
+  abuse_note: >-
+    The parent paths need administrator rights to write. An attacker with admin rights who drops a
+    binary there can unload any minifilter, including another security product's, so keep the filter
+    on the parent path and do not widen it to "any fltMC unload". Alert on fltMC unloads of drivers
+    that do not belong to Bitdefender, and on fltMC run from any other parent.
+created: 2026-12-08
+modified: 2026-12-08

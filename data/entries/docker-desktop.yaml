@@ -1,0 +1,87 @@
+id: docker-desktop
+name: Docker Desktop
+vendor: Docker
+category: dev-tool
+platforms:
+- windows
+description: >-
+  Docker Desktop (Docker). The behaviors below are documented as known false positives in SigmaHQ rules; each filter
+  is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_susp_non_exe_image.yml
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/credential_access_kerberoasting_unusual_process.toml
+behaviors:
+- id: execution-of-suspicious-file-type-extension
+  title: Trips "Execution of Suspicious File Type Extension"
+  description: >-
+    SigmaHQ lists Docker Desktop as a known false positive of "Execution of Suspicious File Type Extension" (rule
+    by Max Altgelt (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion as full paths,
+    for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like: []
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: c09dad97-1c78-4f71-b127-7edb2b8e491a
+    title: Execution of Suspicious File Type Extension
+  filters:
+  - logsource:
+      category: process_creation
+      product: windows
+    targets:
+    - c09dad97-1c78-4f71-b127-7edb2b8e491a
+    selection:
+      ParentImage: C:\Windows\System32\services.exe
+      Image|endswith: com.docker.service
+    unsupported:
+      cql: >-
+        Falcon events carry only the parent's file name, not its full path, so this filter cannot be expressed without
+        weakening it.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Execution
+    of Suspicious File Type Extension" activity from any other path.
+- id: kerberos-from-docker-backend
+  title: Kerberos traffic from a non-LSASS process
+  description: >-
+    Docker Desktop talks Kerberos (TCP/UDP 88) to domain controllers itself instead of through LSASS. Elastic lists
+    Docker Desktop as known benign in its rule "Kerberos Traffic from Unusual Process" and excludes it by path.
+    The same activity trips SigmaHQ's "Uncommon Outbound Kerberos Connection", which has no exclusion for it.
+  looks_like:
+  - T1558.003
+  triggers:
+  - type: sigma
+    rule_id: e54979bd-c5f9-4d6c-967b-a04b19ac4c74
+    title: Uncommon Outbound Kerberos Connection
+  - type: elastic
+    rule_id: 897dc6b5-b39f-432a-8d75-d3730d50c782
+    title: Kerberos Traffic from Unusual Process
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/credential_access_kerberoasting_unusual_process.toml
+  filters:
+  - logsource:
+      product: windows
+      category: network_connection
+    targets:
+    - e54979bd-c5f9-4d6c-967b-a04b19ac4c74
+    selection:
+      Image:
+      - C:\Program Files\Docker\Docker\resources\com.docker.backend.exe
+      - C:\Program Files\Docker\Docker\resources\com.docker.vpnkit.exe
+      - C:\Program Files\Docker\Docker\resources\vpnkit.exe
+      DestinationPort: 88
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path needs administrator rights to write, so it holds against a standard user but not against an attacker
+    who already has admin rights. Kerberoasting and ticket requests made by code running inside Docker's network
+    backend (a plugin, a script it runs, or injected code) would also be hidden. Keep alerting on Kerberos traffic
+    from any other process and on bursts of TGS requests for many SPNs. Containers' traffic leaves through these
+    processes, so anything running in a container is hidden too.
+  seen_in: []
+created: 2026-12-08
+modified: 2026-12-09

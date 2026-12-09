@@ -1,0 +1,16 @@
+build/
+site/dist/
+site/node_modules/
+site/src/data/atlas.json
+site/public/api/
+site/public/downloads/
+.venv/
+.cache/
+.vercel/
+.superpowers/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+site/.astro/
+.vercel
+.env*

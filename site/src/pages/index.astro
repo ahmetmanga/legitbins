@@ -1,0 +1,152 @@
+---
+import Base from "../layouts/Base.astro";
+import { REPORT_URL, getAtlas } from "../lib/atlas";
+
+const atlas = getAtlas();
+const entries = [...atlas.entries].sort((a, b) => a.name.localeCompare(b.name));
+const behaviorCount = entries.reduce((n, e) => n + e.behaviors.length, 0);
+const binaryIndex = Object.entries(atlas.binaries)
+  .map(([key, b]) => ({
+    key,
+    name: b.name,
+    products: b.entries.length,
+    behaviors: new Set(b.appearances.map((x) => `${x.entry_id}/${x.behavior_id}`)).size,
+  }))
+  .sort((a, b) => a.key.localeCompare(b.key));
+const binaryJson = JSON.stringify(binaryIndex).replace(/</g, "\\u003c");
+---
+<Base title="Benign Behavior Atlas">
+  <section class="hero">
+    <h1>Benign Behavior Atlas</h1>
+    <p class="lead">
+      Legitimate software that looks like an attack: which detections it trips, what the
+      telemetry looks like, and how to filter it without opening a door for attackers.
+    </p>
+    <p class="muted">
+      {entries.length} products · {behaviorCount} behaviors · Sigma rules pinned to SigmaHQ {atlas.sigmahq_tag}
+    </p>
+  </section>
+
+  <section class="binary-search">
+    <label for="binary-search">Look up a binary</label>
+    <div class="combo">
+      <input id="binary-search" type="search" autocomplete="off" spellcheck="false"
+        placeholder="nltest.exe, WmiPrvSE.exe, powershell.exe..."
+        role="combobox" aria-expanded="false" aria-controls="binary-results" aria-autocomplete="list" />
+      <ul id="binary-results" role="listbox" hidden></ul>
+    </div>
+    <p class="muted hint">Shows every product in the atlas that runs, spawns or loads it. <a href="/bin/">All binaries</a> · Not listed? <a href={REPORT_URL}>Report a benign behavior</a></p>
+    <script type="application/json" id="binary-index" set:html={binaryJson}></script>
+    <script is:inline>
+      (() => {
+        const input = document.getElementById("binary-search");
+        const list = document.getElementById("binary-results");
+        const data = JSON.parse(document.getElementById("binary-index").textContent);
+        let shown = [], active = -1;
+        const go = (b) => { window.location.href = "/bin/" + b.key + "/"; };
+        const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; };
+        const render = () => {
+          const q = input.value.trim().toLowerCase();
+          if (!q) { close(); return; }
+          shown = data.filter((b) => b.key.startsWith(q))
+            .concat(data.filter((b) => !b.key.startsWith(q) && b.key.includes(q))).slice(0, 8);
+          list.innerHTML = "";
+          if (!shown.length) {
+            const li = document.createElement("li");
+            li.className = "empty";
+            li.textContent = "Not in the atlas yet.";
+            list.append(li);
+          }
+          shown.forEach((b, i) => {
+            const li = document.createElement("li");
+            li.id = "binary-opt-" + i;
+            li.setAttribute("role", "option");
+            li.setAttribute("aria-selected", String(i === active));
+            const name = document.createElement("code");
+            name.textContent = b.name;
+            const meta = document.createElement("span");
+            meta.className = "meta";
+            meta.textContent = b.products + (b.products === 1 ? " product" : " products") + " · " +
+              b.behaviors + (b.behaviors === 1 ? " behavior" : " behaviors");
+            li.append(name, meta);
+            li.addEventListener("mousedown", (e) => { e.preventDefault(); go(b); });
+            list.append(li);
+          });
+          list.hidden = false;
+          input.setAttribute("aria-expanded", "true");
+          input.setAttribute("aria-activedescendant", active >= 0 ? "binary-opt-" + active : "");
+        };
+        input.addEventListener("input", () => { active = -1; render(); });
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowDown" && shown.length) { active = (active + 1) % shown.length; render(); e.preventDefault(); }
+          else if (e.key === "ArrowUp" && shown.length) { active = (active - 1 + shown.length) % shown.length; render(); e.preventDefault(); }
+          else if (e.key === "Enter") {
+            const q = input.value.trim().toLowerCase();
+            const pick = shown[active] || data.find((b) => b.key === q) || shown[0];
+            if (pick) go(pick);
+            e.preventDefault();
+          } else if (e.key === "Escape") close();
+        });
+        input.addEventListener("blur", close);
+      })();
+    </script>
+  </section>
+
+  <section class="search">
+    <link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
+    <span class="search-label">Search everything</span>
+    <div id="search"></div>
+    <script is:inline src="/pagefind/pagefind-ui.js"></script>
+    <script is:inline>
+      window.addEventListener("DOMContentLoaded", () => {
+        if (window.PagefindUI) {
+          new PagefindUI({ element: "#search", showSubResults: true, placeholder: "Product, Sigma rule ID, alert name or ATT&CK ID" });
+        }
+      });
+    </script>
+  </section>
+
+  <section>
+    <h2>Software</h2>
+    <table class="entries">
+      <thead>
+        <tr><th>Product</th><th>Vendor</th><th>Behaviors</th></tr>
+      </thead>
+      <tbody>
+        {entries.map((e) => (
+          <tr>
+            <td><a href={`/software/${e.id}/`}>{e.name}</a></td>
+            <td>{e.vendor}</td>
+            <td>{e.behaviors.map((b) => <div>{b.title}</div>)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+</Base>
+
+<style>
+  .hero { margin-bottom: 1.5rem; }
+  .search {
+    margin-bottom: 2.5rem;
+    --pagefind-ui-background: var(--bg); --pagefind-ui-text: var(--fg); --pagefind-ui-border: var(--line);
+    --pagefind-ui-primary: var(--accent); --pagefind-ui-tag: var(--panel); --pagefind-ui-font: inherit;
+    --pagefind-ui-border-width: 1px; --pagefind-ui-border-radius: 8px; --pagefind-ui-scale: 0.85;
+  }
+  .search-label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
+  .binary-search { margin-bottom: 2rem; }
+  .binary-search label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
+  .combo { position: relative; max-width: 40rem; }
+  #binary-search { width: 100%; box-sizing: border-box; font-size: 1.1rem; padding: 0.7rem 0.9rem;
+    border: 2px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-family: var(--mono); }
+  #binary-search:focus { outline: none; border-color: var(--accent); }
+  #binary-results { position: absolute; z-index: 10; left: 0; right: 0; margin: 0.25rem 0 0; padding: 0.25rem 0;
+    list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.15); }
+  :global(#binary-results li) { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0.9rem; cursor: pointer; }
+  :global(#binary-results li[aria-selected="true"]), :global(#binary-results li:hover) { background: var(--panel); }
+  :global(#binary-results li.empty) { color: var(--muted); cursor: default; }
+  :global(#binary-results .meta) { color: var(--muted); font-size: 0.85rem; }
+  .hint { font-size: 0.85rem; margin-top: 0.4rem; }
+  .lead { font-size: 1.15rem; max-width: 46rem; }
+  .entries td:nth-child(3) { color: var(--muted); font-size: 0.9rem; }
+</style>

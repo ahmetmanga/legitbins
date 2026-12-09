@@ -1,0 +1,19 @@
+---
+import Base from "../layouts/Base.astro";
+// Single source of truth: the repository's CONTRIBUTING.md
+import { Content } from "../../../CONTRIBUTING.md";
+import { REPORT_URL } from "../lib/atlas";
+---
+<Base title="Contribute">
+  <p class="cta"><a class="button" href={REPORT_URL}>Report a benign behavior</a> No YAML needed: fill in a short form on GitHub.</p>
+  <article class="prose">
+    <Content />
+  </article>
+</Base>
+
+<style>
+  .cta { margin: 0 0 1.5rem; }
+  .button { display: inline-block; padding: 0.5rem 1rem; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; margin-right: 0.75rem; }
+  .prose :global(table) { font-size: 0.9rem; }
+  .prose :global(h1) { margin-top: 0; }
+</style>

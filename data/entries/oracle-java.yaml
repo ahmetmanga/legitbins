@@ -1,0 +1,45 @@
+id: oracle-java
+name: Oracle Java (installer)
+vendor: Oracle
+category: other
+platforms:
+- windows
+description: >-
+  Oracle Java (installer) (Oracle). The behaviors below are documented as known false positives in SigmaHQ rules;
+  each filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_delete/registry_delete_removal_com_hijacking_registry_key.yml
+behaviors:
+- id: removal-of-potential-com-hijacking-registry-keys
+  title: Trips "Removal of Potential COM Hijacking Registry Keys"
+  description: >-
+    SigmaHQ lists Oracle Java (installer) as a known false positive of "Removal of Potential COM Hijacking Registry
+    Keys" (rule by Roberto Rodriguez (Cyb3rWard0g), OTR (Open Threat Research)) and excludes it in the rule. The
+    filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the
+    same logic.
+  looks_like:
+  - T1112
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 96f697b0-b499-4e5d-9908-a67bec11cdb6
+    title: Removal of Potential COM Hijacking Registry Keys
+  filters:
+  - logsource:
+      product: windows
+      category: registry_delete
+    targets:
+    - 96f697b0-b499-4e5d-9908-a67bec11cdb6
+    selection:
+      Image:
+      - C:\Program Files (x86)\Java\*\installer.exe
+      - C:\Program Files (x86)\Java\installer.exe
+      TargetObject|contains: \Classes\WOW6432Node\CLSID\{4299124F-F2C3-41b4-9C73-9236B2AD0E8F}
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Removal
+    of Potential COM Hijacking Registry Keys" activity from any other path.
+created: &id001 2026-12-08
+modified: *id001

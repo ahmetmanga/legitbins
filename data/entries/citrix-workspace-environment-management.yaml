@@ -1,0 +1,51 @@
+id: citrix-workspace-environment-management
+name: Citrix Workspace Environment Management (WEM) Agent
+vendor: Citrix
+category: endpoint-mgmt
+platforms:
+- windows
+description: The WEM agent applies system settings pushed from the WEM console, including the crash dump setting.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_crashdump_disabled.yml
+- >-
+  https://github.com/elastic/protections-artifacts/blob/7e5ed1dd70919e609e8a48f579406b1ba9f8fe40/behavior/rules/windows/defense_evasion_crashdump_disabled_via_registry_modification.toml
+identifiers:
+  paths:
+  - C:\Program Files (x86)\Citrix\Workspace Environment Management Agent\Citrix.Wem.Agent.Service.exe
+behaviors:
+- id: disables-crash-dumps
+  title: Sets CrashDumpEnabled to 0
+  description: >-
+    The WEM agent service writes CrashDumpEnabled = 0 under the CrashControl key. Elastic lists the WEM agent service
+    as known benign in its Elastic Defend behavior rule "CrashDump Disabled via Registry Modification" and excludes
+    it by path. The same activity trips SigmaHQ's "CrashControl CrashDump Disabled", which has no exclusion for
+    it. Elastic marks this exclusion "to be removed", so it may not stay in Elastic's rule.
+  looks_like:
+  - T1112
+  triggers:
+  - type: sigma
+    rule_id: 2ff692c2-4594-41ec-8fcb-46587de769e0
+    title: CrashControl CrashDump Disabled
+  - type: elastic
+    rule_id: 77ca3fcc-f607-45e0-837e-e4173e4ffc2a
+    title: CrashDump Disabled via Registry Modification
+    url: >-
+      https://github.com/elastic/protections-artifacts/blob/7e5ed1dd70919e609e8a48f579406b1ba9f8fe40/behavior/rules/windows/defense_evasion_crashdump_disabled_via_registry_modification.toml
+  filters:
+  - logsource:
+      product: windows
+      category: registry_set
+    targets:
+    - 2ff692c2-4594-41ec-8fcb-46587de769e0
+    selection:
+      Image: C:\Program Files (x86)\Citrix\Workspace Environment Management Agent\Citrix.Wem.Agent.Service.exe
+      TargetObject: HKLM\System\CurrentControlSet\Control\CrashControl\CrashDumpEnabled
+      Details: DWORD (0x00000000)
+  abuse_note: >-
+    The writer path needs administrator rights to write, so it holds against a standard user but not against an
+    attacker who already has admin rights. Turning off crash dumps hides evidence of crashes and memory dumping;
+    check that your WEM configuration really sets it, and keep alerting on any other writer.
+  seen_in: []
+created: 2026-12-09
+modified: 2026-12-09

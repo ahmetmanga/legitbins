@@ -1,0 +1,119 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = "Legitimate software behaviors that look like attacks, with safe filters." } = Astro.props;
+const fullTitle = title === "Benign Behavior Atlas" ? title : `${title} · Benign Behavior Atlas`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{fullTitle}</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">Benign Behavior Atlas</a>
+      <nav>
+        <a href="/bin/">Binaries</a>
+        <a href="/attack/">ATT&amp;CK</a>
+        <a href="/vendors/">Vendors</a>
+        <a href="/contribute/">Contribute</a>
+        <a href="/api/">API</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <p>
+        Exclusions change what your SOC can see. Review every filter against your own
+        environment before deploying it.
+      </p>
+      <p>
+        Many behaviors come from the false-positive exclusions in
+        <a href="https://github.com/SigmaHQ/sigma">SigmaHQ</a> rules, used under the
+        <a href="https://github.com/SigmaHQ/Detection-Rule-License">Detection Rule License 1.1</a>.
+        Each entry links the source rule and names its authors.
+      </p>
+      <p>
+        Entries <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · code MIT ·
+        <a href="https://github.com/ahmetmanga/legitbins">source on GitHub</a>
+      </p>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --fg: #1b1f24;
+    --muted: #59636e;
+    --line: #d8dee4;
+    --panel: #f6f8fa;
+    --accent: #0b6bcb;
+    --warn-bg: #fff4e5;
+    --warn-fg: #7a4100;
+    --ok: #1a7f37;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --fg: #e6edf3;
+      --muted: #9198a1;
+      --line: #30363d;
+      --panel: #161b22;
+      --accent: #4493f8;
+      --warn-bg: #2d1f0b;
+      --warn-fg: #f0b35a;
+      --ok: #3fb950;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); }
+  main { max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0.5rem 0 0.75rem; }
+  h2 { font-size: 1.4rem; line-height: 1.3; margin: 2rem 0 0.75rem; }
+  h3 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
+  p { margin: 0.5rem 0 0.9rem; }
+  .site-header {
+    display: flex; gap: 1.5rem; align-items: baseline; flex-wrap: wrap;
+    padding: 0.9rem 1rem; border-bottom: 1px solid var(--line);
+  }
+  .site-header .brand { font-weight: 700; color: var(--fg); text-decoration: none; }
+  .site-header nav { display: flex; gap: 1.25rem; }
+  .site-header nav a { text-decoration: none; color: var(--fg); opacity: 0.8; }
+  .site-header nav a:hover { opacity: 1; text-decoration: underline; }
+  .site-footer {
+    border-top: 1px solid var(--line); color: var(--muted);
+    font-size: 0.875rem; padding: 1rem; text-align: center;
+  }
+  code, pre { font-family: var(--mono); font-size: 0.875rem; }
+  pre {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+    padding: 0.9rem 1rem; line-height: 1.55; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .muted { color: var(--muted); }
+  .chip {
+    display: inline-block; padding: 0.05rem 0.5rem; border: 1px solid var(--line);
+    border-radius: 999px; font-size: 0.8rem; margin: 0 0.25rem 0.25rem 0;
+  }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+</style>

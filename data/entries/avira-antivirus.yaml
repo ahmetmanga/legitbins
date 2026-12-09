@@ -1,0 +1,41 @@
+id: avira-antivirus
+name: Avira Antivirus
+vendor: Gen Digital
+category: security-agent
+platforms:
+- windows
+description: >-
+  Avira Antivirus (Gen Digital). The behaviors below are documented as known false positives in SigmaHQ rules; each
+  filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_persistence_amsi_providers.yml
+behaviors:
+- id: potential-persistence-via-new-amsi-providers-registry
+  title: Trips "Potential Persistence Via New AMSI Providers - Registry"
+  description: >-
+    SigmaHQ lists Avira Antivirus as a known false positive of "Potential Persistence Via New AMSI Providers - Registry"
+    (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion
+    as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like: []
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 33efc23c-6ea2-4503-8cfe-bdf82ce8f705
+    title: Potential Persistence Via New AMSI Providers - Registry
+  filters:
+  - logsource:
+      category: registry_set
+      product: windows
+    targets:
+    - 33efc23c-6ea2-4503-8cfe-bdf82ce8f705
+    selection:
+      Image: C:\Program Files\Avira\Endpoint Protection SDK\endpointprotection.exe
+      TargetObject|contains: \{00000001-3DCC-4B48-A82E-E2071FE58E05}
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Potential
+    Persistence Via New AMSI Providers - Registry" activity from any other path.
+created: &id001 2026-12-08
+modified: *id001

@@ -1,0 +1,125 @@
+---
+// One benign behavior, told from the point of view of a single binary:
+// everything needed to recognise and filter it, without leaving the page.
+import QueryTabs from "./QueryTabs.astro";
+import TriggerList from "./TriggerList.astro";
+import VendorSuppressionBlock from "./VendorSuppression.astro";
+import { binaryHref, type BinaryAppearance, type Behavior, type Entry } from "../lib/atlas";
+
+interface Props {
+  entry: Entry;
+  behavior: Behavior;
+  appearance: BinaryAppearance;
+  roles: string[];
+  self: string; // lower-case key of the page's binary
+}
+const { entry, behavior: b, appearance: a, roles, self } = Astro.props;
+const ROLE_LABEL: Record<string, string> = {
+  process: "runs as the process", parent: "is the parent", source: "opens the process",
+  target: "is the target", loaded: "is loaded",
+};
+const vs = b.vendor_suppression;
+---
+<article class="card" id={`${entry.id}--${b.id}`}>
+  <header class="head">
+    <div>
+      <a class="product" href={`/software/${entry.id}/`}>{entry.name}</a>
+      <span class="vendor muted">{entry.vendor}</span>
+    </div>
+    <div class="badges">
+      {roles.map((r) => <span class={`role role-${r}`}>{ROLE_LABEL[r] ?? r}</span>)}
+    </div>
+  </header>
+
+  <div class="chain">
+    {a.parents.length > 0 && (
+      <>
+        <span class="parents">
+          {a.parents.map((p, i) => (
+            <>{i > 0 && <span class="sep"> | </span>}
+              {p.toLowerCase() === self ? <span class="self">{p}</span> : <a href={binaryHref(p)}>{p}</a>}</>
+          ))}
+        </span>
+        <span class="arrow" aria-label="spawns">→</span>
+      </>
+    )}
+    {a.children.map((c, i) => (
+      <>{i > 0 && <span class="sep"> | </span>}
+        {c.toLowerCase() === self ? <span class="self">{c}</span> : <a href={binaryHref(c)}>{c}</a>}</>
+    ))}
+    {a.command_line.map((c) => <span class="arg">{c}</span>)}
+  </div>
+
+  <h3 class="title">{b.title}</h3>
+  <p class="desc">{b.description}</p>
+
+  <div class="grid">
+    <div>
+      <h4>Triggers</h4>
+      <TriggerList triggers={b.triggers} />
+    </div>
+    {b.looks_like.length > 0 && (
+      <div>
+        <h4>Looks like</h4>
+        {b.looks_like.map((t) => <a class="chip" href={`/attack/${t}/`}>{t}</a>)}
+      </div>
+    )}
+  </div>
+
+  <h4>Filter</h4>
+  {b.filters.map((f, i) => <QueryTabs filter={f} uid={`${entry.id}-${b.id}-${i}`} />)}
+
+  <aside class="abuse" aria-label="Abuse note">
+    <strong>Before you filter:</strong> {b.abuse_note}
+  </aside>
+
+  {vs && (vs.crowdstrike || vs.defender) && (
+    <details class="more">
+      <summary>Vendor suppression (EDR exclusion)</summary>
+      <VendorSuppressionBlock vs={vs} />
+    </details>
+  )}
+</article>
+
+<style>
+  .card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem 1.5rem;
+    margin: 1.25rem 0; background: var(--bg);
+  }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .product { font-size: 1.15rem; font-weight: 700; text-decoration: none; }
+  .product:hover { text-decoration: underline; }
+  .vendor { margin-left: 0.5rem; font-size: 0.9rem; }
+  .badges { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+  .role {
+    font-size: 0.75rem; font-weight: 600; padding: 0.15rem 0.55rem; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--line);
+  }
+  .role-process { border-color: var(--accent); color: var(--accent); }
+  .role-parent { border-color: var(--ok); color: var(--ok); }
+  .chain {
+    font-family: var(--mono); font-size: 0.95rem; line-height: 1.9;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 0.6rem 0.9rem; margin: 0.9rem 0 0.5rem; overflow-wrap: anywhere;
+  }
+  .chain a { text-decoration: none; }
+  .chain a:hover { text-decoration: underline; }
+  .self { font-weight: 700; background: var(--warn-bg); color: var(--warn-fg); border-radius: 4px; padding: 0 0.3rem; }
+  .arrow { color: var(--muted); margin: 0 0.5rem; }
+  .sep { color: var(--muted); }
+  .arg { color: var(--muted); margin-left: 0.6rem; }
+  .title { font-size: 1.05rem; margin: 0.9rem 0 0.25rem; }
+  .desc { margin: 0 0 0.75rem; }
+  .grid { display: grid; grid-template-columns: 1fr auto; gap: 1rem 2rem; margin-bottom: 0.5rem; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  h4 {
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); margin: 1rem 0 0.4rem;
+  }
+  .abuse {
+    background: var(--warn-bg); color: var(--warn-fg); border-left: 4px solid var(--warn-fg);
+    border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0 0.5rem;
+  }
+  .more { margin-top: 0.75rem; }
+  .more summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+</style>

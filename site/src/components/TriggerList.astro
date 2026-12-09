@@ -1,0 +1,39 @@
+---
+import { triggerHref, type Trigger } from "../lib/atlas";
+
+interface Props {
+  triggers: Trigger[];
+}
+const TRIGGER_LABEL: Record<string, string> = {
+  sigma: "Sigma",
+  elastic: "Elastic rule",
+  "splunk-escu": "Splunk ESCU",
+  crowdstrike: "CrowdStrike",
+  defender: "Defender",
+};
+---
+<ul class="triggers">
+  {Astro.props.triggers.map((t) => {
+    const href = triggerHref(t);
+    const text = t.title ?? t.name ?? t.rule_id;
+    return (
+      <li>
+        <span class="src">{TRIGGER_LABEL[t.type]}</span>
+        {href ? <a href={href}>{text}</a> : text}
+        {t.rule_id && t.type === "sigma" && <code class="rid">{t.rule_id}</code>}
+      </li>
+    );
+  })}
+</ul>
+
+<style>
+  .triggers { margin: 0; padding: 0; list-style: none; }
+  .triggers li { margin: 0.15rem 0; }
+  .src {
+    display: inline-block; min-width: 5.5rem; font-size: 0.75rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
+  }
+  .triggers a { text-decoration: none; }
+  .triggers a:hover { text-decoration: underline; }
+  .rid { display: block; margin-left: 5.5rem; color: var(--muted); font-size: 0.72rem; }
+</style>

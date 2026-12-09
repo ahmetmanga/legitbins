@@ -1,0 +1,422 @@
+id: google-chrome
+name: Google Chrome
+vendor: Google
+category: browser
+platforms:
+- windows
+description: >-
+  Google Chrome (Google). The behaviors below are documented as known false positives in SigmaHQ rules; each filter
+  is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/dns_query/dns_query_win_domain_azurewebsites.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_rdp_outbound_over_non_standard_tools.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_susp_outbound_kerberos_connection.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_azurewebsites.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_dead_drop_resolvers.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_notion_api_susp_communication.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_telegram_api_non_browser_access.yml
+behaviors:
+- id: dns-query-to-azurewebsites-net-by-non-browser-process
+  title: Trips "DNS Query To AzureWebsites.NET By Non-Browser Process"
+  description: >-
+    SigmaHQ lists Google Chrome as a known false positive of "DNS Query To AzureWebsites.NET By Non-Browser Process"
+    (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion
+    as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1219.002
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: e043f529-8514-4205-8ab0-7f7d2927b400
+    title: DNS Query To AzureWebsites.NET By Non-Browser Process
+  filters:
+  - logsource:
+      product: windows
+      category: dns_query
+    targets:
+    - e043f529-8514-4205-8ab0-7f7d2927b400
+    selection:
+      Image:
+      - C:\Program Files\Google\Chrome\Application\chrome.exe
+      - C:\Program Files (x86)\Google\Chrome\Application\chrome.exe
+      QueryName|endswith: azurewebsites.net
+    unsupported:
+      kql: >-
+        Defender XDR has no table for this Sysmon event category; write the query against DeviceEvents for the matching
+        ActionType.
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "DNS
+    Query To AzureWebsites.NET By Non-Browser Process" activity from any other path.
+- id: outbound-rdp-connections-over-non-standard-tools
+  title: Trips "Outbound RDP Connections Over Non-Standard Tools"
+  description: >-
+    SigmaHQ lists Google Chrome as a known false positive of "Outbound RDP Connections Over Non-Standard Tools"
+    (rule by Markus Neis) and excludes it in the rule. The filter below is that exclusion as full paths, for older
+    rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1021.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: ed74fe75-7594-4b4b-ae38-e38e3fd2eb23
+    title: Outbound RDP Connections Over Non-Standard Tools
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - ed74fe75-7594-4b4b-ae38-e38e3fd2eb23
+    selection:
+      Image: C:\Program Files\Google\Chrome\Application\chrome.exe
+      DestinationPort: 3389
+      Initiated: 'true'
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Outbound
+    RDP Connections Over Non-Standard Tools" activity from any other path.
+- id: uncommon-outbound-kerberos-connection
+  title: Trips "Uncommon Outbound Kerberos Connection"
+  description: >-
+    SigmaHQ lists Google Chrome as a known false positive of "Uncommon Outbound Kerberos Connection" (rule by Ilyas
+    Ochkov, oscd.community) and excludes it in the rule. The filter below is that exclusion as full paths, for older
+    rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1558
+  - T1550.003
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: e54979bd-c5f9-4d6c-967b-a04b19ac4c74
+    title: Uncommon Outbound Kerberos Connection
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - e54979bd-c5f9-4d6c-967b-a04b19ac4c74
+    selection:
+      Image:
+      - C:\Program Files (x86)\Google\Chrome\Application\chrome.exe
+      - C:\Program Files\Google\Chrome\Application\chrome.exe
+      DestinationPort: 88
+      Initiated: 'true'
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Uncommon
+    Outbound Kerberos Connection" activity from any other path.
+- id: run-key-background-mode
+  title: Registers a GoogleChromeAutoLaunch Run value
+  description: >-
+    When background apps are allowed, Chrome writes an HKCU Run value named GoogleChromeAutoLaunch_<hash> that starts
+    chrome.exe with --no-startup-window.
+  looks_like:
+  - T1547.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    title: CurrentVersion Autorun Keys Modification
+  filters:
+  - logsource:
+      category: registry_set
+      product: windows
+    targets:
+    - 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    selection:
+      Image:
+      - C:\Program Files\Google\Chrome\Application\chrome.exe
+      - C:\Program Files (x86)\Google\Chrome\Application\chrome.exe
+      TargetObject|startswith: HKU\*\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\GoogleChromeAutoLaunch_
+      Details|startswith:
+      - '"C:\Program Files\Google\Chrome\Application\chrome.exe" --no-startup-window'
+      - '"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" --no-startup-window'
+  abuse_note: >-
+    The writer and the binary the value starts are under Program Files, which needs admin rights to change. Any
+    user can still create a value with this name from another process, which this filter does not hide. Keep alerting
+    on this value written by any other process, and on chrome.exe started from it with --load-extension or --remote-debugging-port.
+- id: network-connection-initiated-to-azurewebsites-net-by-non-bro
+  title: Trips "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process"
+  description: >-
+    SigmaHQ lists Google Chrome as a known false positive of "Network Connection Initiated To AzureWebsites.NET
+    By Non-Browser Process" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The
+    filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the
+    same logic.
+  looks_like:
+  - T1102
+  - T1102.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 5c80b618-0dbb-46e6-acbb-03d90bcb6d83
+    title: Network Connection Initiated To AzureWebsites.NET By Non-Browser Process
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - 5c80b618-0dbb-46e6-acbb-03d90bcb6d83
+    selection:
+      Image:
+      - C:\Program Files\Google\Chrome\Application\chrome.exe
+      - C:\Program Files (x86)\Google\Chrome\Application\chrome.exe
+      Initiated: 'true'
+      DestinationHostname|endswith: azurewebsites.net
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Network
+    Connection Initiated To AzureWebsites.NET By Non-Browser Process" activity from any other path.
+- id: network-connection-initiated-to-azurewebsites-net-by-non-bro-2
+  title: Trips "Network Connection Initiated To AzureWebsites.NET By Non-Browser Process"
+  description: >-
+    SigmaHQ lists Google Chrome as a known false positive of "Network Connection Initiated To AzureWebsites.NET
+    By Non-Browser Process" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The
+    filter below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the
+    same logic.
+  looks_like:
+  - T1102
+  - T1102.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 5c80b618-0dbb-46e6-acbb-03d90bcb6d83
+    title: Network Connection Initiated To AzureWebsites.NET By Non-Browser Process
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - 5c80b618-0dbb-46e6-acbb-03d90bcb6d83
+    selection:
+      Image: C:\Users\*\AppData\Local\Google\Chrome\Application\chrome.exe
+      Initiated: 'true'
+      DestinationHostname|endswith: azurewebsites.net
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter is writable by the user (or by every user, under ProgramData), so anyone running code
+    as that user can drop a binary with this name there and inherit the exclusion. Check the file's signer in your
+    EDR before trusting it, and keep alerting when the behavior behind "Network Connection Initiated To AzureWebsites.NET
+    By Non-Browser Process" comes from the same name in any other folder.
+- id: new-connection-initiated-to-potential-dead-drop-resolver-dom
+  title: Trips "New Connection Initiated To Potential Dead Drop Resolver Domain"
+  description: >-
+    SigmaHQ lists Google Chrome as a known false positive of "New Connection Initiated To Potential Dead Drop Resolver
+    Domain" (rule by Sorina Ionescu, X__Junior (Nextron Systems)) and excludes it in the rule. The filter below
+    is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1102
+  - T1102.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 297ae038-edc2-4b2e-bb3e-7c5fc94dd5c7
+    title: New Connection Initiated To Potential Dead Drop Resolver Domain
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - 297ae038-edc2-4b2e-bb3e-7c5fc94dd5c7
+    selection:
+      Image:
+      - C:\Program Files\Google\Chrome\Application\chrome.exe
+      - C:\Program Files (x86)\Google\Chrome\Application\chrome.exe
+      Initiated: 'true'
+      DestinationHostname|endswith: &id001
+      - .t.me
+      - 0x0.st
+      - 4shared.com
+      - abuse.ch
+      - anonfiles.com
+      - bashupload.com
+      - cdn.discordapp.com
+      - chunk.io
+      - cloudflare.com
+      - ddns.net
+      - discord.com
+      - docs.google.com
+      - drive.google.com
+      - dropbox.com
+      - dropmefiles.com
+      - facebook.com
+      - feeds.rapidfeeds.com
+      - fotolog.com
+      - ghostbin.co/
+      - githubusercontent.com
+      - gofile.io
+      - hastebin.com
+      - imgur.com
+      - livejournal.com
+      - mediafire.com
+      - mega.co.nz
+      - mega.nz
+      - onedrive.com
+      - pages.dev
+      - paste.ee
+      - pastebin.com
+      - pastebin.pl
+      - pastetext.net
+      - pixeldrain.com
+      - privatlab.com
+      - privatlab.net
+      - reddit.com
+      - send.exploit.in
+      - sendspace.com
+      - steamcommunity.com
+      - storage.googleapis.com
+      - technet.microsoft.com
+      - temp.sh
+      - transfer.sh
+      - trycloudflare.com
+      - twitter.com
+      - ufile.io
+      - vimeo.com
+      - w3spaces.com
+      - wetransfer.com
+      - workers.dev
+      - x0.at
+      - youtube.com
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "New
+    Connection Initiated To Potential Dead Drop Resolver Domain" activity from any other path.
+- id: new-connection-initiated-to-potential-dead-drop-resolver-dom-2
+  title: Trips "New Connection Initiated To Potential Dead Drop Resolver Domain"
+  description: >-
+    SigmaHQ lists Google Chrome as a known false positive of "New Connection Initiated To Potential Dead Drop Resolver
+    Domain" (rule by Sorina Ionescu, X__Junior (Nextron Systems)) and excludes it in the rule. The filter below
+    is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1102
+  - T1102.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 297ae038-edc2-4b2e-bb3e-7c5fc94dd5c7
+    title: New Connection Initiated To Potential Dead Drop Resolver Domain
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - 297ae038-edc2-4b2e-bb3e-7c5fc94dd5c7
+    selection:
+      Image: C:\Users\*\AppData\Local\Google\Chrome\Application\chrome.exe
+      Initiated: 'true'
+      DestinationHostname|endswith: *id001
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter is writable by the user (or by every user, under ProgramData), so anyone running code
+    as that user can drop a binary with this name there and inherit the exclusion. Check the file's signer in your
+    EDR before trusting it, and keep alerting when the behavior behind "New Connection Initiated To Potential Dead
+    Drop Resolver Domain" comes from the same name in any other folder.
+- id: potentially-suspicious-network-connection-to-notion-api
+  title: Trips "Potentially Suspicious Network Connection To Notion API"
+  description: >-
+    SigmaHQ lists Google Chrome as a known false positive of "Potentially Suspicious Network Connection To Notion
+    API" (rule by Gavin Knapp) and excludes it in the rule. The filter below is that exclusion as full paths, for
+    older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1102
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 7e9cf7b6-e827-11ed-a05b-15959c120003
+    title: Potentially Suspicious Network Connection To Notion API
+  filters:
+  - logsource:
+      product: windows
+      category: network_connection
+    targets:
+    - 7e9cf7b6-e827-11ed-a05b-15959c120003
+    selection:
+      Image:
+      - C:\Program Files\Google\Chrome\Application\chrome.exe
+      - C:\Program Files (x86)\Google\Chrome\Application\chrome.exe
+      DestinationHostname|contains: api.notion.com
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Potentially
+    Suspicious Network Connection To Notion API" activity from any other path.
+- id: suspicious-non-browser-network-communication-with-telegram-a
+  title: Trips "Suspicious Non-Browser Network Communication With Telegram API"
+  description: >-
+    SigmaHQ lists Google Chrome as a known false positive of "Suspicious Non-Browser Network Communication With
+    Telegram API" (rule by Nasreddine Bencherchali (Nextron Systems)) and excludes it in the rule. The filter below
+    is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1102
+  - T1567
+  - T1105
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: c3dbbc9f-ef1d-470a-a90a-d343448d5875
+    title: Suspicious Non-Browser Network Communication With Telegram API
+  filters:
+  - logsource:
+      product: windows
+      category: network_connection
+    targets:
+    - c3dbbc9f-ef1d-470a-a90a-d343448d5875
+    selection:
+      Image:
+      - C:\Program Files\Google\Chrome\Application\chrome.exe
+      - C:\Program Files (x86)\Google\Chrome\Application\chrome.exe
+      DestinationHostname|contains: api.telegram.org
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Suspicious
+    Non-Browser Network Communication With Telegram API" activity from any other path.
+created: 2026-12-08
+modified: 2026-12-09

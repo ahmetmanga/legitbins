@@ -1,0 +1,49 @@
+id: ivanti-workspace-control
+name: Ivanti Workspace Control
+vendor: Ivanti
+category: endpoint-mgmt
+platforms:
+- windows
+description: >-
+  Ivanti's workspace and user-settings manager (formerly RES ONE Workspace). pfwsmgr.exe restores users' settings
+  files at logon.
+references:
+- >-
+  https://github.com/elastic/protections-artifacts/blob/7e5ed1dd70919e609e8a48f579406b1ba9f8fe40/behavior/rules/windows/persistence_office_application_startup_via_template_file_modification.toml
+identifiers:
+  paths:
+  - C:\Program Files (x86)\Ivanti\Workspace Control\pfwsmgr.exe
+behaviors:
+- id: writes-office-startup-templates
+  title: Writes Normal.dotm and PERSONAL.XLSB into user profiles
+  description: >-
+    Ivanti Workspace Control copies users' roaming profile data back into place, including Word's Normal.dotm template
+    and Excel's PERSONAL.XLSB workbook, which run macros at application start. Elastic lists Ivanti Workspace Control
+    as known benign in its Elastic Defend behavior rule "Office Application Startup via Template File Modification"
+    and excludes it by path. SigmaHQ has no equivalent rule; the filter is for Elastic Defend and for rules built
+    on the same logic.
+  looks_like:
+  - T1137.001
+  triggers:
+  - type: elastic
+    rule_id: 608eae71-6797-4ded-bfaa-41bcb17a8498
+    title: Office Application Startup via Template File Modification
+    url: >-
+      https://github.com/elastic/protections-artifacts/blob/7e5ed1dd70919e609e8a48f579406b1ba9f8fe40/behavior/rules/windows/persistence_office_application_startup_via_template_file_modification.toml
+  filters:
+  - logsource:
+      product: windows
+      category: file_event
+    targets: []
+    selection:
+      Image: C:\Program Files (x86)\Ivanti\Workspace Control\pfwsmgr.exe
+      TargetFilename:
+      - C:\Users\*\AppData\Roaming\Microsoft\Templates\Normal.dotm
+      - C:\Users\*\AppData\Roaming\Microsoft\Excel\XLSTART\PERSONAL.XLSB
+  abuse_note: >-
+    The writer path needs administrator rights to write, so it holds against a standard user but not against an
+    attacker who already has admin rights. The filter hides a malicious template that the product restores from
+    a poisoned profile store; scan the store and keep alerting on template writes by any other process.
+  seen_in: []
+created: 2026-12-09
+modified: 2026-12-09

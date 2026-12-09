@@ -1,0 +1,46 @@
+id: nextron-aurora
+name: Aurora Agent
+vendor: Nextron Systems
+category: security-agent
+platforms:
+- windows
+description: >-
+  Aurora Agent (Nextron Systems). The behaviors below are documented as known false positives in SigmaHQ rules;
+  each filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/create_remote_thread/create_remote_thread_win_susp_uncommon_source_image.yml
+behaviors:
+- id: remote-thread-creation-by-uncommon-source-image
+  title: Trips "Remote Thread Creation By Uncommon Source Image"
+  description: >-
+    SigmaHQ lists Aurora Agent as a known false positive of "Remote Thread Creation By Uncommon Source Image" (rule
+    by Perez Diego (@darkquassar), oscd.community) and excludes it in the rule. The filter below is that exclusion
+    as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1055
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 66d31e5f-52d6-40a4-9615-002d3789a119
+    title: Remote Thread Creation By Uncommon Source Image
+  filters:
+  - logsource:
+      product: windows
+      category: create_remote_thread
+    targets:
+    - 66d31e5f-52d6-40a4-9615-002d3789a119
+    selection:
+      SourceImage: C:\Windows\explorer.exe
+      TargetImage|endswith: \aurora-dashboard.exe
+    unsupported:
+      kql: >-
+        Defender XDR has no table for this Sysmon event category; write the query against DeviceEvents for the matching
+        ActionType.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Remote
+    Thread Creation By Uncommon Source Image" activity from any other path.
+created: &id001 2026-12-08
+modified: *id001

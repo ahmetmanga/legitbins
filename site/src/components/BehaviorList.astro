@@ -1,0 +1,20 @@
+---
+import { behaviorAnchor, getBehavior, type Ref } from "../lib/atlas";
+
+interface Props {
+  refs: Ref[];
+}
+const items = Astro.props.refs.map((r) => ({ ref: r, ...getBehavior(r) }));
+---
+<ul class="behavior-list">
+  {items.map(({ ref, entry, behavior }) => (
+    <li>
+      <a href={behaviorAnchor(ref.entry_id, ref.behavior_id)}>{entry.name}: {behavior.title}</a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .behavior-list { padding-left: 1.1rem; }
+  .behavior-list li { margin: 0.35rem 0; }
+</style>

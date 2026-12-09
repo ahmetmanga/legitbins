@@ -1,0 +1,85 @@
+id: microsoft-intune-management-extension
+name: Microsoft Intune Management Extension
+vendor: Microsoft
+category: endpoint-mgmt
+platforms:
+- windows
+description: >-
+  The Intune Management Extension runs PowerShell scripts and remediation scripts through AgentExecutor.exe, started
+  by its agent service.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_agentexecutor_potential_abuse.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_agentexecutor_susp_usage.yml
+identifiers:
+  paths:
+  - C:\Program Files (x86)\Microsoft Intune Management Extension\AgentExecutor.exe
+  - C:\Program Files (x86)\Microsoft Intune Management Extension\Microsoft.Management.Services.IntuneWindowsAgent.exe
+behaviors:
+- id: agentexecutor-powershell
+  title: Trips "AgentExecutor PowerShell Execution"
+  description: >-
+    The Intune agent service starts AgentExecutor.exe with -powershell or -remediationScript to run scripts assigned
+    in Intune. SigmaHQ's "AgentExecutor PowerShell Execution" (rule by Nasreddine Bencherchali (Nextron Systems),
+    memory-shards) excludes this in a filter_main block; the filter below is that exclusion as full paths, for older
+    rule versions and for rules built on the same logic.
+  looks_like:
+  - T1059.001
+  seen_in: []
+  triggers:
+  - type: sigma
+    rule_id: 7efd2c8d-8b18-45b7-947d-adfe9ed04f61
+    title: AgentExecutor PowerShell Execution
+  filters:
+  - logsource:
+      product: windows
+      category: process_creation
+    targets:
+    - 7efd2c8d-8b18-45b7-947d-adfe9ed04f61
+    selection:
+      ParentImage: C:\Program Files (x86)\Microsoft Intune Management Extension\Microsoft.Management.Services.IntuneWindowsAgent.exe
+      Image: C:\Program Files (x86)\Microsoft Intune Management Extension\AgentExecutor.exe
+    unsupported:
+      cql: >-
+        Falcon events carry only the parent's file name, not its full path, so this filter cannot be expressed without
+        weakening it.
+  abuse_note: >-
+    The paths need administrator rights to write, so the filter holds against a standard user but not against an
+    attacker who already has admin rights. Anyone who can assign scripts in the Intune tenant runs code on every
+    managed device through this exact chain; audit script and remediation changes in Intune, and keep alerting on
+    AgentExecutor.exe started by any other parent.
+- id: agentexecutor-suspicious-powershell
+  title: Trips "Suspicious AgentExecutor PowerShell Execution"
+  description: >-
+    The Intune agent service starts AgentExecutor.exe with -powershell or -remediationScript to run scripts assigned
+    in Intune. SigmaHQ's "Suspicious AgentExecutor PowerShell Execution" (rule by Nasreddine Bencherchali (Nextron
+    Systems), memory-shards) excludes this in a filter_main block; the filter below is that exclusion as full paths,
+    for older rule versions and for rules built on the same logic.
+  looks_like:
+  - T1059.001
+  seen_in: []
+  triggers:
+  - type: sigma
+    rule_id: c0b40568-b1e9-4b03-8d6c-b096da6da9ab
+    title: Suspicious AgentExecutor PowerShell Execution
+  filters:
+  - logsource:
+      product: windows
+      category: process_creation
+    targets:
+    - c0b40568-b1e9-4b03-8d6c-b096da6da9ab
+    selection:
+      ParentImage: C:\Program Files (x86)\Microsoft Intune Management Extension\Microsoft.Management.Services.IntuneWindowsAgent.exe
+      Image: C:\Program Files (x86)\Microsoft Intune Management Extension\AgentExecutor.exe
+    unsupported:
+      cql: >-
+        Falcon events carry only the parent's file name, not its full path, so this filter cannot be expressed without
+        weakening it.
+  abuse_note: >-
+    The paths need administrator rights to write, so the filter holds against a standard user but not against an
+    attacker who already has admin rights. Anyone who can assign scripts in the Intune tenant runs code on every
+    managed device through this exact chain; audit script and remediation changes in Intune, and keep alerting on
+    AgentExecutor.exe started by any other parent.
+created: &id001 2026-12-09
+modified: *id001

@@ -1,0 +1,92 @@
+---
+import QueryTabs from "./QueryTabs.astro";
+import TriggerList from "./TriggerList.astro";
+import VendorSuppressionBlock from "./VendorSuppression.astro";
+import { attackUrl, type Behavior, type Entry } from "../lib/atlas";
+
+interface Props {
+  entry: Entry;
+  behavior: Behavior;
+}
+const { entry, behavior: b } = Astro.props;
+
+const vs = b.vendor_suppression;
+---
+<section class="behavior" id={b.id}>
+  <h2><a href={`#${b.id}`}>{b.title}</a> {b.lab_reproduced && <span class="chip">lab reproduced</span>}</h2>
+  <p>{b.description}</p>
+
+  <dl class="facts">
+    {b.looks_like.length > 0 && (
+      <>
+        <dt>Looks like</dt>
+        <dd>{b.looks_like.map((t) => <a class="chip" href={`/attack/${t}/`}>{t}</a>)}
+          <a class="muted small" href={attackUrl(b.looks_like[0])}>MITRE ↗</a></dd>
+      </>
+    )}
+    {b.seen_in.length > 0 && (
+      <>
+        <dt>Seen in</dt>
+        <dd>{b.seen_in.map((s) => <a class="chip" href={`/log-sources/${s}/`}>{s}</a>)}</dd>
+      </>
+    )}
+    <dt>Triggers</dt>
+    <dd>
+      <TriggerList triggers={b.triggers} />
+    </dd>
+  </dl>
+
+  {b.sample_events.length > 0 && (
+    <details class="samples">
+      <summary>Sample events ({b.sample_events.length})</summary>
+      {b.sample_events.map((s) => (
+        <>
+          <p class="muted">{s.source}{s.event_id !== null && ` · event ${s.event_id}`} · {s.provenance}</p>
+          <pre><code>{s.data}</code></pre>
+        </>
+      ))}
+    </details>
+  )}
+
+  <h3>Filters</h3>
+  {b.filters.map((f, i) => (
+    <div class="filter">
+      <p class="muted">
+        Logsource: <code>{[f.logsource.category, f.logsource.product, f.logsource.service].filter(Boolean).join(" / ")}</code>
+        {f.targets.length > 0 && <> · tunes {f.targets.length} Sigma rule{f.targets.length > 1 ? "s" : ""}</>}
+      </p>
+      <QueryTabs filter={f} uid={`${b.id}-${i}`} />
+    </div>
+  ))}
+
+  {vs && (vs.crowdstrike || vs.defender) && (
+    <>
+      <h3>Vendor suppression</h3>
+      <VendorSuppressionBlock vs={vs} />
+    </>
+  )}
+
+  <aside class="abuse" aria-label="Abuse note">
+    <h3>Abuse note</h3>
+    <p>{b.abuse_note}</p>
+  </aside>
+
+  <p class="verification muted">
+    {b.verified.length > 0 && <>Verified by {b.verified.map((v, i) => <>{i > 0 && ", "}<strong>{v.by}</strong> (version {v.product_version}, {v.date})</>)}</>}
+  </p>
+</section>
+
+<style>
+  .behavior { border-top: 1px solid var(--line); padding-top: 1.25rem; margin-top: 1.5rem; }
+  h2 a { color: inherit; text-decoration: none; }
+  h2 a:hover { text-decoration: underline; }
+  .facts { display: grid; grid-template-columns: 8rem 1fr; gap: 0.3rem 1rem; margin: 0.75rem 0; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; }
+  .small { font-size: 0.8rem; }
+  .abuse {
+    background: var(--warn-bg); color: var(--warn-fg); border-left: 4px solid var(--warn-fg);
+    border-radius: 4px; padding: 0.25rem 1rem; margin: 1rem 0;
+  }
+  .abuse h3 { margin: 0.5rem 0 0.25rem; font-size: 1rem; }
+</style>

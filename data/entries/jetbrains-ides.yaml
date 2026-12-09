@@ -1,0 +1,87 @@
+id: jetbrains-ides
+name: JetBrains IDEs (IntelliJ IDEA, PyCharm, DataGrip and others)
+vendor: JetBrains
+category: dev-tool
+platforms:
+- windows
+description: 'JetBrains IDEs on Windows check at startup whether Microsoft Defender scans the project folders, by
+  reading the Defender configuration through PowerShell.
+
+  '
+references:
+- https://intellij-support.jetbrains.com/hc/en-us/articles/360006298560
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/file/file_event/file_event_win_desktop_ini_created_by_uncommon_process.yml
+identifiers:
+  signers:
+  - JetBrains s.r.o.
+behaviors:
+- id: defender-config-check
+  title: IDE starts a non-interactive PowerShell that reads Defender settings
+  description: 'idea64.exe, pycharm64.exe, datagrip64.exe and the other IDE launchers start powershell.exe with
+    Get-MpPreference to list Defender exclusions. A background PowerShell from a non-shell parent that reads security
+    software settings matches security software discovery hunting rules.
+
+    '
+  looks_like:
+  - T1518.001
+  seen_in:
+  - sysmon
+  - crowdstrike
+  triggers:
+  - type: sigma
+    rule_id: f4bbd493-b796-416e-bbf2-121235348529
+    title: Non Interactive PowerShell Process Spawned
+  filters:
+  - logsource:
+      category: process_creation
+      product: windows
+    targets:
+    - f4bbd493-b796-416e-bbf2-121235348529
+    selection:
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      ParentImage|endswith:
+      - \idea64.exe
+      - \pycharm64.exe
+      - \datagrip64.exe
+      - \webstorm64.exe
+      - \rider64.exe
+      - \goland64.exe
+      - \clion64.exe
+      - \phpstorm64.exe
+      CommandLine|contains: Get-MpPreference
+  abuse_note: 'IDEs run user code, plugins and build scripts, so a malicious project can start PowerShell from the
+    same parent. The filter only covers the Defender read; keep alerting on IDE-spawned PowerShell that downloads,
+    decodes (-enc) or changes Defender settings (Set-MpPreference, Add-MpPreference).
+
+    '
+- id: desktop-ini-created-by-uncommon-process
+  title: Trips "Desktop.INI Created by Uncommon Process"
+  description: >-
+    SigmaHQ lists JetBrains IDEs as a known false positive of "Desktop.INI Created by Uncommon Process" (rule by
+    Maxime Thiebaut (@0xThiebaut), Tim Shelton (HAWK.IO)) and excludes it in the rule. The filter below is that
+    exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1547.009
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 81315b50-6b60-4d8f-9928-3466e1022515
+    title: Desktop.INI Created by Uncommon Process
+  filters:
+  - logsource:
+      product: windows
+      category: file_event
+    targets:
+    - 81315b50-6b60-4d8f-9928-3466e1022515
+    selection:
+      Image: C:\Users\*\AppData\Local\JetBrains\Toolbox\bin\7z.exe
+      TargetFilename|contains: \JetBrains\apps\
+  abuse_note: >-
+    The path in this filter is writable by the user (or by every user, under ProgramData), so anyone running code
+    as that user can drop a binary with this name there and inherit the exclusion. Check the file's signer in your
+    EDR before trusting it, and keep alerting when the behavior behind "Desktop.INI Created by Uncommon Process"
+    comes from the same name in any other folder.
+created: 2026-12-08
+modified: 2026-12-09

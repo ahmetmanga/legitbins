@@ -1,0 +1,34 @@
+title: Fixture Suspicious Child Of Cmd
+id: 22222222-0000-0000-0000-000000000001
+status: test
+description: Fixture rule for the miner.
+author: Fixture Author
+tags:
+    - attack.execution
+    - attack.t1059.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith: '\cmd.exe'
+    filter_main_system:
+        Image: 'C:\Windows\System32\x.exe'
+    filter_main_vendor:
+        Image: 'C:\Program Files\Vendor\agent.exe'
+        CommandLine|contains: '--scan'
+    filter_optional_teams:
+        Image|startswith: 'C:\Users\'
+        Image|contains: '\AppData\Local\Microsoft\Teams\'
+        Image|endswith: '\Teams.exe'
+        CommandLine|contains: '--type=renderer'
+    filter_optional_edge_1:
+        - Image: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+          CommandLine|contains: '--single-argument'
+        - Image|endswith: '\WindowsApps\MicrosoftEdge.exe'
+    filter_optional_weak:
+        Image|contains: '\Foo\'
+    condition: selection and not 1 of filter_main_* and not 1 of filter_optional_*
+falsepositives:
+    - Unknown
+level: medium

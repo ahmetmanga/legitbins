@@ -1,0 +1,46 @@
+id: vlc-media-player
+name: VLC media player
+vendor: VideoLAN
+category: other
+platforms:
+- windows
+description: VLC loads its core library libvlc.dll, a DLL that attackers side-load with a copied vlc.exe.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/image_load/image_load_side_load_libvlc.yml
+identifiers:
+  paths:
+  - C:\Program Files\VideoLAN\VLC\vlc.exe
+behaviors:
+- id: loads-libvlc
+  title: Trips "Potential Libvlc.DLL Sideloading"
+  description: >-
+    vlc.exe loads libvlc.dll from the VLC install folder. SigmaHQ's "Potential Libvlc.DLL Sideloading" (rule by
+    X__Junior) excludes this in a filter_main block; the filter below is that exclusion as full paths, for older
+    rule versions and for rules built on the same logic.
+  looks_like:
+  - T1574.001
+  seen_in: []
+  triggers:
+  - type: sigma
+    rule_id: bf9808c4-d24f-44a2-8398-b65227d406b6
+    title: Potential Libvlc.DLL Sideloading
+  filters:
+  - logsource:
+      product: windows
+      category: image_load
+    targets:
+    - bf9808c4-d24f-44a2-8398-b65227d406b6
+    selection:
+      Image:
+      - C:\Program Files\VideoLAN\VLC\vlc.exe
+      - C:\Program Files (x86)\VideoLAN\VLC\vlc.exe
+      ImageLoaded:
+      - C:\Program Files\VideoLAN\VLC\libvlc.dll
+      - C:\Program Files (x86)\VideoLAN\VLC\libvlc.dll
+  abuse_note: >-
+    The paths need administrator rights to write, so the filter holds against a standard user but not against an
+    attacker who already has admin rights. Side-loading campaigns drop vlc.exe with a planted libvlc.dll in user
+    folders; keep alerting on libvlc.dll loaded from anywhere else.
+created: &id001 2026-12-09
+modified: *id001

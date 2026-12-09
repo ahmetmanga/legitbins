@@ -1,0 +1,183 @@
+id: microsoft-onedrive
+name: Microsoft OneDrive
+vendor: Microsoft
+category: collaboration
+platforms:
+- windows
+description: >-
+  Microsoft OneDrive (Microsoft). The behaviors below are documented as known false positives in SigmaHQ rules;
+  each filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/create_remote_thread/create_remote_thread_win_susp_uncommon_source_image.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules-threat-hunting/windows/file/file_event/file_event_win_pfx_file_creation.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_domain_dead_drop_resolvers.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_currentversion_nt.yml
+behaviors:
+- id: remote-thread-creation-by-uncommon-source-image
+  title: Trips "Remote Thread Creation By Uncommon Source Image"
+  description: >-
+    SigmaHQ lists Microsoft OneDrive as a known false positive of "Remote Thread Creation By Uncommon Source Image"
+    (rule by Perez Diego (@darkquassar), oscd.community) and excludes it in the rule. The filter below is that exclusion
+    as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1055
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 66d31e5f-52d6-40a4-9615-002d3789a119
+    title: Remote Thread Creation By Uncommon Source Image
+  filters:
+  - logsource:
+      product: windows
+      category: create_remote_thread
+    targets:
+    - 66d31e5f-52d6-40a4-9615-002d3789a119
+    selection:
+      SourceImage: C:\Windows\explorer.exe
+      TargetImage|endswith: \AppData\Local\Microsoft\OneDrive\OneDrive.exe
+    unsupported:
+      kql: >-
+        Defender XDR has no table for this Sysmon event category; write the query against DeviceEvents for the matching
+        ActionType.
+  abuse_note: >-
+    The path in this filter is writable by the user (or by every user, under ProgramData), so anyone running code
+    as that user can drop a binary with this name there and inherit the exclusion. Check the file's signer in your
+    EDR before trusting it, and keep alerting when the behavior behind "Remote Thread Creation By Uncommon Source
+    Image" comes from the same name in any other folder.
+- id: pfx-file-creation
+  title: Trips "PFX File Creation"
+  description: >-
+    SigmaHQ lists Microsoft OneDrive as a known false positive of "PFX File Creation" (rule by Roberto Rodriguez
+    (Cyb3rWard0g), OTR (Open Threat Research)) and excludes it in the rule. The filter below is that exclusion as
+    full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1552.004
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: dca1b3e8-e043-4ec8-85d7-867f334b5724
+    title: PFX File Creation
+  filters:
+  - logsource:
+      product: windows
+      category: file_event
+    targets:
+    - dca1b3e8-e043-4ec8-85d7-867f334b5724
+    selection:
+      Image:
+      - C:\Program Files\Microsoft OneDrive\OneDrive.exe
+      - C:\Program Files (x86)\Microsoft OneDrive\OneDrive.exe
+      TargetFilename|endswith: \OneDrive\CodeSigning.pfx
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "PFX
+    File Creation" activity from any other path.
+- id: run-key-autostart
+  title: Registers OneDrive.exe in the user's Run key
+  description: >-
+    OneDrive adds the HKCU Run value OneDrive that starts OneDrive.exe in the background at logon, matching autorun
+    persistence detections.
+  looks_like:
+  - T1547.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    title: CurrentVersion Autorun Keys Modification
+  filters:
+  - logsource:
+      category: registry_set
+      product: windows
+    targets:
+    - 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    selection:
+      Image:
+      - C:\Users\*\AppData\Local\Microsoft\OneDrive\Update\OneDriveSetup.exe
+      - C:\Users\*\AppData\Local\Microsoft\OneDrive\OneDrive.exe
+      - C:\Program Files\Microsoft OneDrive\Update\OneDriveSetup.exe
+      - C:\Program Files\Microsoft OneDrive\OneDrive.exe
+      TargetObject: HKU\*\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\OneDrive
+      Details:
+      - '"C:\Users\*\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background'
+      - '"C:\Program Files\Microsoft OneDrive\OneDrive.exe" /background'
+  abuse_note: >-
+    Everything in this filter lives in the user's own profile: a process running as the user can write the same
+    value, and can replace or impersonate the writer binary, because the folder is user- writable. The filter only
+    removes the vendor's routine write; keep alerting on unsigned files written into that folder and on this value
+    pointing anywhere else. The per-machine install under Program Files needs admin rights to change; the per-user
+    one does not.
+- id: new-connection-initiated-to-potential-dead-drop-resolver-dom
+  title: Trips "New Connection Initiated To Potential Dead Drop Resolver Domain"
+  description: >-
+    SigmaHQ lists Microsoft OneDrive as a known false positive of "New Connection Initiated To Potential Dead Drop
+    Resolver Domain" (rule by Sorina Ionescu, X__Junior (Nextron Systems)) and excludes it in the rule. The filter
+    below is that exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1102
+  - T1102.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 297ae038-edc2-4b2e-bb3e-7c5fc94dd5c7
+    title: New Connection Initiated To Potential Dead Drop Resolver Domain
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - 297ae038-edc2-4b2e-bb3e-7c5fc94dd5c7
+    selection:
+      Image:
+      - C:\Users\*\AppData\Local\Microsoft\OneDrive\*\OneDrive.exe
+      - C:\Users\*\AppData\Local\Microsoft\OneDrive\OneDrive.exe
+      DestinationHostname|endswith: onedrive.com
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter is writable by the user (or by every user, under ProgramData), so anyone running code
+    as that user can drop a binary with this name there and inherit the exclusion. Check the file's signer in your
+    EDR before trusting it, and keep alerting when the behavior behind "New Connection Initiated To Potential Dead
+    Drop Resolver Domain" comes from the same name in any other folder.
+- id: currentversion-nt-autorun-keys-modification
+  title: Trips "CurrentVersion NT Autorun Keys Modification"
+  description: >-
+    SigmaHQ lists Microsoft OneDrive as a known false positive of "CurrentVersion NT Autorun Keys Modification"
+    (rule by Victor Sergeev, Daniil Yugoslavskiy, Gleb Sukhodolskiy, Timur Zinniatullin, oscd.community, Tim Shelton,
+    frack113 (split)) and excludes it in the rule. The filter below is that exclusion as full paths, for older rule
+    versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1547.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: cbf93e5d-ca6c-4722-8bea-e9119007c248
+    title: CurrentVersion NT Autorun Keys Modification
+  filters:
+  - logsource:
+      category: registry_set
+      product: windows
+    targets:
+    - cbf93e5d-ca6c-4722-8bea-e9119007c248
+    selection:
+      Image: C:\Users\*\AppData\Local\Microsoft\OneDrive\StandaloneUpdater\OneDriveSetup.exe
+      TargetObject|endswith: \Microsoft\Windows\CurrentVersion\RunOnce\Delete Cached Update Binary
+      Details|startswith: C:\Windows\system32\cmd.exe /q /c del /q "C:\Users\
+      Details|endswith: \AppData\Local\Microsoft\OneDrive\Update\OneDriveSetup.exe"
+  abuse_note: >-
+    The path in this filter is writable by the user (or by every user, under ProgramData), so anyone running code
+    as that user can drop a binary with this name there and inherit the exclusion. Check the file's signer in your
+    EDR before trusting it, and keep alerting when the behavior behind "CurrentVersion NT Autorun Keys Modification"
+    comes from the same name in any other folder.
+created: 2026-12-08
+modified: 2026-12-09

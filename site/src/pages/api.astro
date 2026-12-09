@@ -1,0 +1,43 @@
+---
+import Base from "../layouts/Base.astro";
+import { getAtlas } from "../lib/atlas";
+
+const atlas = getAtlas();
+---
+<Base title="API">
+  <h1>JSON API</h1>
+  <p>
+    The atlas is published as static JSON, regenerated on every change. It is meant for lookups
+    and tooling. <strong>Do not feed it into your SIEM or EDR as an automatic allowlist:</strong>
+    review every exclusion against your own environment before you deploy it.
+  </p>
+
+  <h2><code>/api/v1/entries.json</code></h2>
+  <p>
+    An array of every software entry with its behaviors. Each filter carries its Sigma filter
+    (<code>sigma_filter_yaml</code>) and the converted clauses in <code>queries</code>, keyed by
+    <code>splunk</code>, <code>elastic</code>, <code>kql</code> and <code>cql</code>. Each query has a
+    <code>source</code> of <code>auto</code>, <code>hand</code> or <code>unsupported</code>.
+  </p>
+  <p><a href="/api/v1/entries.json">/api/v1/entries.json</a></p>
+
+  <h2><code>/api/v1/rules.json</code></h2>
+  <p>
+    A map from <code>&lt;source&gt;:&lt;rule id&gt;</code> (source is <code>sigma</code>,
+    <code>elastic</code> or <code>splunk-escu</code>) to the rule title, its URL and the
+    behaviors known to trigger it. Sigma rule IDs refer to SigmaHQ release {atlas.sigmahq_tag}.
+  </p>
+  <p><a href="/api/v1/rules.json">/api/v1/rules.json</a></p>
+
+  <h2>Sigma filter bundle</h2>
+  <p>
+    <a href="/downloads/sigma-filters.zip">/downloads/sigma-filters.zip</a> holds every filter as a
+    Sigma filter file, usable with <code>sigma convert --filter</code>.
+  </p>
+
+  <h2>Versioning</h2>
+  <p>
+    Breaking changes to field names get a new path (<code>/api/v2/</code>). Additive fields can
+    appear in v1 at any time.
+  </p>
+</Base>

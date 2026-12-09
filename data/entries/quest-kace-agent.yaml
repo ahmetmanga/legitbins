@@ -1,0 +1,50 @@
+id: quest-kace-agent
+name: Quest KACE SMA agent
+vendor: Quest Software
+category: endpoint-mgmt
+platforms:
+- windows
+description: The KACE agent's client identifier module installs a root certificate on managed machines.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_install_root_or_ca_certificat.yml
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/defense_evasion_create_mod_root_certificate.toml
+identifiers:
+  paths:
+  - C:\ProgramData\Quest\KACE\modules\clientidentifier\clientidentifier.exe
+behaviors:
+- id: root-certificate-install
+  title: Adds a certificate to the machine's root store
+  description: >-
+    The agent's clientidentifier.exe adds a certificate to the local machine Root store. Elastic lists the KACE
+    agent (clientidentifier.exe) as known benign in its rule "Creation or Modification of Root Certificate" and
+    excludes it by path. The same activity trips SigmaHQ's "New Root or CA or AuthRoot Certificate to Store", which
+    has no exclusion for it.
+  looks_like:
+  - T1553.004
+  triggers:
+  - type: sigma
+    rule_id: d223b46b-5621-4037-88fe-fda32eead684
+    title: New Root or CA or AuthRoot Certificate to Store
+  - type: elastic
+    rule_id: 203ab79b-239b-4aa5-8e54-fc50623ee8e4
+    title: Creation or Modification of Root Certificate
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/defense_evasion_create_mod_root_certificate.toml
+  filters:
+  - logsource:
+      product: windows
+      category: registry_set
+    targets:
+    - d223b46b-5621-4037-88fe-fda32eead684
+    selection:
+      Image: C:\ProgramData\Quest\KACE\modules\clientidentifier\clientidentifier.exe
+      TargetObject|contains: \SOFTWARE\Microsoft\SystemCertificates\Root\Certificates\
+  abuse_note: 'The binary sits under C:\ProgramData, where any user may create folders: a user who creates the vendor
+    folder before the product is installed owns it. Check that folder''s permissions before deploying the filter.
+    A trusted root lets its owner intercept TLS for the whole machine, so record which certificate thumbprints the
+    product adds and alert on any other.'
+  seen_in: []
+created: &id001 2026-12-09
+modified: *id001

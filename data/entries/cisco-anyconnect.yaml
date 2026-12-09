@@ -1,0 +1,48 @@
+id: cisco-anyconnect
+name: Cisco AnyConnect Secure Mobility Client
+vendor: Cisco
+category: remote-access
+platforms:
+- windows
+description: Cisco VPN client (now Cisco Secure Client). Its UI starts minimized at logon.
+references:
+- https://www.cisco.com/c/en/us/support/security/anyconnect-secure-mobility-client-v4-x/series.html
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_currentversion.yml
+behaviors:
+- id: run-key-vpnui
+  title: Registers vpnui.exe in the machine Run key
+  description: >-
+    Installation adds the HKLM Run value "Cisco AnyConnect Secure Mobility Agent for Windows" that starts
+    vpnui.exe, matching autorun persistence detections.
+  looks_like:
+  - T1547.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    title: CurrentVersion Autorun Keys Modification
+  filters:
+  - logsource:
+      category: registry_set
+      product: windows
+    targets:
+    - 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    selection:
+      Image: C:\Windows\System32\msiexec.exe
+      TargetObject:
+      - HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\Cisco AnyConnect Secure Mobility Agent for Windows
+      - HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run\Cisco AnyConnect Secure Mobility Agent for Windows
+      Details|startswith:
+      - '"C:\Program Files (x86)\Cisco\Cisco AnyConnect Secure Mobility Client\vpnui.exe"'
+      - '"C:\Program Files\Cisco\Cisco AnyConnect Secure Mobility Client\vpnui.exe"'
+      - C:\Program Files (x86)\Cisco\Cisco AnyConnect Secure Mobility Client\vpnui.exe
+      - C:\Program Files\Cisco\Cisco AnyConnect Secure Mobility Client\vpnui.exe
+  abuse_note: >-
+    Writing this HKLM value and the binaries it names needs administrator rights, so the filter holds
+    against a standard user. An attacker who already has admin rights can reuse the value name; keep
+    alerting when the value points anywhere else or the binary it names is not signed by the vendor. The
+    writer is msiexec.exe, which runs any MSI package, so the value and its path carry the weight.
+created: &id001 2026-12-08
+modified: *id001

@@ -1,0 +1,41 @@
+name: Report a benign behavior
+description: Legitimate software that trips a detection. Public software only; never paste internal data.
+title: "[behavior] <product>: <what it does>"
+labels: [new-behavior]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Thanks! Please remove hostnames, user names, internal domains, IPs and anything that
+        identifies your organization before submitting. Public commercial or open-source software only.
+  - type: input
+    id: product
+    attributes:
+      label: Product, vendor and version
+      placeholder: "VMware Horizon Agent 2309 (Omnissa)"
+    validations: {required: true}
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What the software does
+      description: Process chain, full paths and the command line pattern.
+      placeholder: "C:\\Program Files\\Vendor\\agent.exe -> C:\\Windows\\System32\\nltest.exe /dsgetdc:<domain>"
+    validations: {required: true}
+  - type: textarea
+    id: detection
+    attributes:
+      label: Detections it trips
+      description: Sigma rule IDs, Elastic or Splunk rule names, CrowdStrike or Defender alert names.
+    validations: {required: true}
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Vendor documentation, a sanitized event, or a lab reproduction.
+    validations: {required: true}
+  - type: textarea
+    id: abuse
+    attributes:
+      label: How could an attacker abuse a filter for this?
+      description: What a too-broad exclusion would let through, and what to keep alerting on.
+    validations: {required: true}

@@ -1,0 +1,42 @@
+id: cyberark-epm
+name: CyberArk Endpoint Privilege Manager
+vendor: CyberArk
+category: security-agent
+platforms: [windows]
+description: >
+  Endpoint privilege management agent. Its vf_agent.exe opens LSASS with broad access
+  rights to manage credentials and elevation.
+references:
+  - https://docs.cyberark.com/epm/latest/en/content/landingpages/lp_epm.htm
+identifiers:
+  signers: ["CyberArk Software Ltd."]
+  paths: ['C:\Program Files\CyberArk\Endpoint Privilege Manager\Agent\vf_agent.exe']
+behaviors:
+  - id: lsass-access
+    title: vf_agent.exe opens a handle to lsass.exe
+    description: >
+      The agent accesses LSASS with access masks that credential dumping tools also
+      request, so LSASS access detections and EDR credential theft alerts fire on it.
+    looks_like: [T1003.001]
+    seen_in: [sysmon, crowdstrike]
+    triggers:
+      - type: sigma
+        rule_id: a18dd26b-6450-46de-8c91-9659150cf088
+        title: Potentially Suspicious GrantedAccess Flags On LSASS
+    filters:
+      - logsource: {category: process_access, product: windows}
+        targets: [a18dd26b-6450-46de-8c91-9659150cf088]
+        selection:
+          SourceImage: 'C:\Program Files\CyberArk\Endpoint Privilege Manager\Agent\vf_agent.exe'
+          TargetImage: 'C:\Windows\System32\lsass.exe'
+        unsupported:
+          kql: >
+            Defender XDR has no table for Sysmon process access events. LSASS handle opens
+            appear in DeviceEvents (ActionType OpenProcessApiCall); filter there on
+            InitiatingProcessFolderPath.
+    abuse_note: >
+      This mutes LSASS access from one exact path that only administrators can write.
+      Check the signer of vf_agent.exe in your EDR, and keep alerting on any LSASS access
+      from a vf_agent.exe outside the CyberArk install folder or from a child it starts.
+created: 2026-12-08
+modified: 2026-12-08

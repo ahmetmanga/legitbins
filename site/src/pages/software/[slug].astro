@@ -1,0 +1,53 @@
+---
+import Base from "../../layouts/Base.astro";
+import BehaviorCard from "../../components/BehaviorCard.astro";
+import SearchKeywords from "../../components/SearchKeywords.astro";
+import { getAtlas, type Entry } from "../../lib/atlas";
+
+export function getStaticPaths() {
+  return getAtlas().entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+interface Props {
+  entry: Entry;
+}
+const { entry } = Astro.props;
+const ids = entry.identifiers;
+---
+<Base title={entry.name} description={entry.description}>
+  <article data-pagefind-body>
+    <SearchKeywords entry={entry} />
+    <p class="muted crumbs"><a href="/">Atlas</a> / {entry.vendor}</p>
+    <h1>{entry.name}</h1>
+    <p class="muted">
+      {entry.vendor} · {entry.category} · {entry.platforms.join(", ")} · updated {entry.modified}
+    </p>
+    <p>{entry.description}</p>
+
+    {(ids.signers.length > 0 || ids.paths.length > 0 || ids.hashes.length > 0) && (
+      <section class="identifiers">
+        <h2>How to recognise the genuine product</h2>
+        <table>
+          {ids.signers.length > 0 && <tr><th>Signers</th><td>{ids.signers.map((s) => <code class="chip">{s}</code>)}</td></tr>}
+          {ids.paths.length > 0 && <tr><th>Paths</th><td>{ids.paths.map((p) => <div><code>{p}</code></div>)}</td></tr>}
+          {ids.hashes.length > 0 && <tr><th>Hashes</th><td>{ids.hashes.map((h) => <div><code>{h}</code></div>)}</td></tr>}
+        </table>
+      </section>
+    )}
+
+    {entry.behaviors.map((b) => <BehaviorCard entry={entry} behavior={b} />)}
+
+    {entry.references.length > 0 && (
+      <section>
+        <h2>References</h2>
+        <ul>{entry.references.map((r) => <li><a href={r} rel="noopener">{r}</a></li>)}</ul>
+      </section>
+    )}
+  </article>
+</Base>
+
+<style>
+  .crumbs { margin-bottom: 0; }
+  h1 { margin-top: 0.25rem; }
+  .identifiers th { width: 8rem; color: var(--muted); font-weight: 500; }
+</style>

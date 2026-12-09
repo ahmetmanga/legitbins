@@ -1,0 +1,45 @@
+id: microsoft-teams-classic
+name: Microsoft Teams (classic)
+vendor: Microsoft
+category: collaboration
+platforms:
+- windows
+description: >-
+  The classic (Squirrel-based) Microsoft Teams client, installed per user. It registers itself to start
+  at logon.
+references:
+- https://learn.microsoft.com/en-us/microsoftteams/msi-deployment
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_currentversion.yml
+behaviors:
+- id: run-key-autostart
+  title: Registers a Run key to start at logon
+  description: >-
+    Teams writes the HKCU Run value com.squirrel.Teams.Teams pointing at its Update.exe launcher, which
+    matches autorun persistence detections.
+  looks_like:
+  - T1547.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    title: CurrentVersion Autorun Keys Modification
+  filters:
+  - logsource:
+      category: registry_set
+      product: windows
+    targets:
+    - 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    selection:
+      Image: C:\Users\*\AppData\Local\Microsoft\Teams\current\Teams.exe
+      TargetObject: HKU\*\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\com.squirrel.Teams.Teams
+      Details|startswith: C:\Users\
+      Details|endswith: \AppData\Local\Microsoft\Teams\Update.exe --processStart "Teams.exe" --process-start-args "--system-initiated"
+  abuse_note: >-
+    Everything in this filter lives in the user's own profile: a process running as the user can write
+    the same value, and can replace or impersonate the writer binary, because the folder is user-
+    writable. The filter only removes the vendor's routine write; keep alerting on unsigned files
+    written into that folder and on this value pointing anywhere else.
+created: &id001 2026-12-08
+modified: *id001

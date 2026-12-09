@@ -1,0 +1,97 @@
+id: tenable-nessus
+name: Tenable Nessus (credentialed Windows scans)
+vendor: Tenable
+category: security-agent
+platforms:
+- windows
+description: 'Vulnerability scanner. During a credentialed scan of a Windows host, Nessus runs commands remotely
+  through WMI and reads their output back from files named nessus_*.
+
+  '
+references:
+- https://docs.tenable.com/nessus/
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/credential_access_kerberoasting_unusual_process.toml
+identifiers:
+  signers:
+  - Tenable, Inc.
+behaviors:
+- id: wmi-remote-command
+  title: WmiPrvSE.exe spawns cmd.exe for scan commands
+  description: 'Each scan check that needs a local command arrives over WMI, so the scanned host shows WmiPrvSE.exe
+    starting cmd.exe under the scan account, with output written to a nessus_* file. This is the same process tree
+    as WMI lateral movement.
+
+    '
+  looks_like:
+  - T1047
+  - T1021.003
+  seen_in:
+  - sysmon
+  - crowdstrike
+  triggers:
+  - type: sigma
+    rule_id: d21374ff-f574-44a7-9998-4a8c8bf33d7d
+    title: WmiPrvSE Spawned A Process
+  - type: sigma
+    rule_id: 8a582fe2-0882-4b89-a82a-da6b2dc32937
+    title: Suspicious WmiPrvSE Child Process
+  filters:
+  - logsource:
+      category: process_creation
+      product: windows
+    targets:
+    - d21374ff-f574-44a7-9998-4a8c8bf33d7d
+    - 8a582fe2-0882-4b89-a82a-da6b2dc32937
+    selection:
+      Image: C:\Windows\System32\cmd.exe
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+      CommandLine|contains: nessus_
+    overrides:
+      cql: '!(event_platform=/^Win$/i #event_simpleName=/^ProcessRollup2$/i or #event_simpleName=/^SyntheticProcessRollup2$/i
+        ImageFileName=/^\\Device\\HarddiskVolume.\\Windows\\System32\\cmd\.exe$/i ParentBaseFileName=/^WmiPrvSE\.exe$/i
+        CommandLine=/nessus_/i)'
+  abuse_note: 'This is the weakest filter in the atlas on purpose: an attacker who already has WMI execution can
+    put "nessus_" in any command line. Add your scan account to the filter (User), scope it to the scanner''s source
+    address in network logs, and keep alerting on the same tree outside your scan windows.
+
+    '
+- id: kerberos-from-scanner
+  title: Kerberos traffic from a non-LSASS process
+  description: >-
+    the Nessus scanner (nessusd.exe) talks Kerberos (TCP/UDP 88) to domain controllers itself instead of through
+    LSASS. Elastic lists the Nessus scanner (nessusd.exe) as known benign in its rule "Kerberos Traffic from Unusual
+    Process" and excludes it by path. The same activity trips SigmaHQ's "Uncommon Outbound Kerberos Connection",
+    which has no exclusion for it.
+  looks_like:
+  - T1558.003
+  triggers:
+  - type: sigma
+    rule_id: e54979bd-c5f9-4d6c-967b-a04b19ac4c74
+    title: Uncommon Outbound Kerberos Connection
+  - type: elastic
+    rule_id: 897dc6b5-b39f-432a-8d75-d3730d50c782
+    title: Kerberos Traffic from Unusual Process
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/credential_access_kerberoasting_unusual_process.toml
+  filters:
+  - logsource:
+      product: windows
+      category: network_connection
+    targets:
+    - e54979bd-c5f9-4d6c-967b-a04b19ac4c74
+    selection:
+      Image: C:\Program Files\Tenable\Nessus\nessusd.exe
+      DestinationPort: 88
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path needs administrator rights to write, so it holds against a standard user but not against an attacker
+    who already has admin rights. Kerberoasting and ticket requests made by code running inside nessusd.exe (a plugin,
+    a script it runs, or injected code) would also be hidden. Keep alerting on Kerberos traffic from any other process
+    and on bursts of TGS requests for many SPNs. The scanner holds scan credentials; restrict who can launch scans.
+  seen_in: []
+created: 2026-12-08
+modified: 2026-12-09

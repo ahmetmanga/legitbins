@@ -1,0 +1,24 @@
+---
+import Base from "../../layouts/Base.astro";
+import { binaryHref, getAtlas } from "../../lib/atlas";
+
+const binaries = Object.values(getAtlas().binaries).sort((a, b) =>
+  a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
+);
+---
+<Base title="Binaries" description="Every executable named in the atlas, with where it shows up.">
+  <h1>Binaries</h1>
+  <p class="muted">Every executable named in an entry: as the process, its parent, or a loaded image.</p>
+  <table>
+    <thead><tr><th>Binary</th><th>Products</th><th>Appearances</th></tr></thead>
+    <tbody>
+      {binaries.map((b) => (
+        <tr>
+          <td><a href={binaryHref(b.name)}><code>{b.name}</code></a></td>
+          <td>{b.entries.length}</td>
+          <td>{b.appearances.length}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</Base>

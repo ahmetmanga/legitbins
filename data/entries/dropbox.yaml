@@ -1,0 +1,81 @@
+id: dropbox
+name: Dropbox
+vendor: Dropbox
+category: collaboration
+platforms:
+- windows
+description: >-
+  Dropbox (Dropbox). The behaviors below are documented as known false positives in SigmaHQ rules; each filter is
+  the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_currentversion.yml
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules-threat-hunting/windows/process_access/proc_access_win_lsass_susp_source_process.yml
+behaviors:
+- id: currentversion-autorun-keys-modification
+  title: Trips "CurrentVersion Autorun Keys Modification"
+  description: >-
+    SigmaHQ lists Dropbox as a known false positive of "CurrentVersion Autorun Keys Modification" (rule by Victor
+    Sergeev, Daniil Yugoslavskiy, Gleb Sukhodolskiy, Timur Zinniatullin, oscd.community, Tim Shelton, frack113 (split))
+    and excludes it in the rule. The filter below is that exclusion as full paths, for older rule versions and for
+    SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1547.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    title: CurrentVersion Autorun Keys Modification
+  filters:
+  - logsource:
+      category: registry_set
+      product: windows
+    targets:
+    - 20f0ee37-5942-4e45-b7d5-c5b5db9df5cd
+    selection:
+      Image: C:\Windows\system32\regsvr32.exe
+      TargetObject|contains: DropboxExt
+      Details|endswith: A251-47B7-93E1-CDD82E34AF8B}
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "CurrentVersion
+    Autorun Keys Modification" activity from any other path.
+- id: lsass-access-from-program-in-potentially-suspicious-folder
+  title: Trips "LSASS Access From Program In Potentially Suspicious Folder"
+  description: >-
+    SigmaHQ lists Dropbox as a known false positive of "LSASS Access From Program In Potentially Suspicious Folder"
+    (rule by Florian Roth (Nextron Systems)) and excludes it in the rule. The filter below is that exclusion as
+    full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1003.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: fa34b441-961a-42fa-a100-ecc28c886725
+    title: LSASS Access From Program In Potentially Suspicious Folder
+  filters:
+  - logsource:
+      category: process_access
+      product: windows
+    targets:
+    - fa34b441-961a-42fa-a100-ecc28c886725
+    selection:
+      SourceImage:
+      - C:\Program Files (x86)\Dropbox\*\DropboxUpdate.exe
+      - C:\Program Files (x86)\Dropbox\DropboxUpdate.exe
+      - C:\Program Files\Dropbox\*\DropboxUpdate.exe
+      - C:\Program Files\Dropbox\DropboxUpdate.exe
+      GrantedAccess: '0x1410'
+    unsupported:
+      kql: >-
+        Defender XDR has no table for this Sysmon event category; write the query against DeviceEvents for the matching
+        ActionType.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "LSASS
+    Access From Program In Potentially Suspicious Folder" activity from any other path.
+created: 2026-12-08
+modified: 2026-12-09

@@ -1,0 +1,57 @@
+id: wireguard
+name: WireGuard for Windows
+vendor: WireGuard
+category: remote-access
+platforms:
+- windows
+description: >-
+  The WireGuard client installs its manager service through the elevated ICMLuaUtil COM interface, so wireguard.exe
+  starts under dllhost.exe with that COM class ID.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_creation/proc_creation_win_uac_bypass_icmluautil.yml
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/privilege_escalation_uac_bypass_com_interface_icmluautil.toml
+identifiers:
+  paths:
+  - C:\Program Files\WireGuard\wireguard.exe
+behaviors:
+- id: manager-service-via-icmluautil
+  title: Installs its manager service through the ICMLuaUtil COM interface
+  description: >-
+    When a user starts WireGuard, it runs "wireguard.exe /installmanagerservice" elevated through the ICMLuaUtil
+    COM object (dllhost.exe /Processid:{3E5FC7F9-9A51-4367-9063-A120244FBEC7}). Elastic lists wireguard.exe /installmanagerservice
+    as known benign in its rule "UAC Bypass via ICMLuaUtil Elevated COM Interface" and excludes it by path. The
+    same activity trips SigmaHQ's "UAC Bypass via ICMLuaUtil", which has no exclusion for it.
+  looks_like:
+  - T1548.002
+  triggers:
+  - type: sigma
+    rule_id: 49f2f17b-b4c8-4172-a68b-d5bf95d05130
+    title: UAC Bypass via ICMLuaUtil
+  - type: elastic
+    rule_id: 68d56fdc-7ffa-4419-8e95-81641bd6f845
+    title: UAC Bypass via ICMLuaUtil Elevated COM Interface
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/privilege_escalation_uac_bypass_com_interface_icmluautil.toml
+  filters:
+  - logsource:
+      product: windows
+      category: process_creation
+    targets:
+    - 49f2f17b-b4c8-4172-a68b-d5bf95d05130
+    selection:
+      ParentImage: C:\Windows\System32\dllhost.exe
+      Image: C:\Program Files\WireGuard\wireguard.exe
+      CommandLine|contains: /installmanagerservice
+    unsupported:
+      cql: >-
+        Falcon events carry only the parent's file name, not its full path, so this filter cannot be expressed without
+        weakening it.
+  abuse_note: >-
+    The path needs administrator rights to write, so it holds against a standard user but not against an attacker
+    who already has admin rights. The ICMLuaUtil interface is a well-known UAC bypass: keep alerting on any other
+    child of that COM server and on wireguard.exe outside Program Files.
+  seen_in: []
+created: &id001 2026-12-09
+modified: *id001

@@ -1,0 +1,21 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getAtlas, type Entry } from "../../lib/atlas";
+
+const byVendor = new Map<string, Entry[]>();
+for (const e of getAtlas().entries) {
+  byVendor.set(e.vendor, [...(byVendor.get(e.vendor) ?? []), e]);
+}
+const vendors = [...byVendor.entries()].sort(([a], [b]) => a.localeCompare(b));
+---
+<Base title="Vendors">
+  <h1>By vendor</h1>
+  {vendors.map(([vendor, entries]) => (
+    <section>
+      <h2>{vendor}</h2>
+      <ul>
+        {entries.map((e) => <li><a href={`/software/${e.id}/`}>{e.name}</a></li>)}
+      </ul>
+    </section>
+  ))}
+</Base>

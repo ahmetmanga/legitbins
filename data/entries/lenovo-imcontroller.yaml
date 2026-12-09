@@ -1,0 +1,36 @@
+id: lenovo-imcontroller
+name: Lenovo System Interface Foundation (ImController)
+vendor: Lenovo
+category: oem-utility
+platforms: [windows]
+description: >
+  Lenovo's ImController service installs and updates Lenovo Vantage plugins. Plugin
+  packages are cabinet files that it unpacks with expand.exe from a temporary folder.
+references:
+  - https://support.lenovo.com/us/en/solutions/ht509019
+identifiers:
+  signers: ["Lenovo"]
+behaviors:
+  - id: expand-cab-from-temp
+    title: ImController runs expand.exe on cabinet files in a temp folder
+    description: >
+      Plugin updates make Lenovo.Modern.ImController.exe start expand.exe -F: on a .cab
+      under a temporary folder, matching detections for payloads unpacked from temp.
+    looks_like: [T1140, T1218]
+    seen_in: [sysmon, crowdstrike]
+    triggers:
+      - type: sigma
+        rule_id: 9f107a84-532c-41af-b005-8d12a607639f
+        title: Potentially Suspicious Cabinet File Expansion
+    filters:
+      - logsource: {category: process_creation, product: windows}
+        targets: [9f107a84-532c-41af-b005-8d12a607639f]
+        selection:
+          Image: 'C:\Windows\System32\expand.exe'
+          ParentImage|endswith: '\Lenovo.Modern.ImController.exe'
+    abuse_note: >
+      The parent is matched by file name, so a renamed binary passes. Pin the parent to
+      C:\Windows\Lenovo\ImController\ where your telemetry keeps full paths, and keep
+      alerting on files expand.exe writes outside the ImController plugin folders.
+created: 2026-12-08
+modified: 2026-12-08

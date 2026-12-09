@@ -1,0 +1,46 @@
+id: blackberry-cylance
+name: CylancePROTECT
+vendor: BlackBerry
+category: security-agent
+platforms:
+- windows
+description: >-
+  CylancePROTECT (BlackBerry). The behaviors below are documented as known false positives in SigmaHQ rules; each
+  filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/process_access/proc_access_win_susp_direct_ntopenprocess_call.yml
+behaviors:
+- id: potential-direct-syscall-of-ntopenprocess
+  title: Trips "Potential Direct Syscall of NtOpenProcess"
+  description: >-
+    SigmaHQ lists CylancePROTECT as a known false positive of "Potential Direct Syscall of NtOpenProcess" (rule
+    by Christian Burkard (Nextron Systems), Tim Shelton (FP)) and excludes it in the rule. The filter below is that
+    exclusion as full paths, for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1106
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: 3f3f3506-1895-401b-9cc3-e86b16e630d0
+    title: Potential Direct Syscall of NtOpenProcess
+  filters:
+  - logsource:
+      category: process_access
+      product: windows
+    targets:
+    - 3f3f3506-1895-401b-9cc3-e86b16e630d0
+    selection:
+      SourceImage: C:\Windows\Explorer.EXE
+      TargetImage: C:\Program Files\Cylance\Desktop\CylanceUI.exe
+    unsupported:
+      kql: >-
+        Defender XDR has no table for this Sysmon event category; write the query against DeviceEvents for the matching
+        ActionType.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Potential
+    Direct Syscall of NtOpenProcess" activity from any other path.
+created: &id001 2026-12-08
+modified: *id001

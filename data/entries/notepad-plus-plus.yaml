@@ -1,0 +1,48 @@
+id: notepad-plus-plus
+name: Notepad++
+vendor: Notepad++ (Don Ho)
+category: dev-tool
+platforms:
+- windows
+description: >-
+  Notepad++'s updater, GUP.exe, loads its own libcurl.dll; the same pair is a known DLL side-loading lure.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/image_load/image_load_side_load_gup_libcurl.yml
+identifiers:
+  paths:
+  - C:\Program Files\Notepad++\updater\GUP.exe
+behaviors:
+- id: updater-loads-libcurl
+  title: Trips "Potential DLL Sideloading Of Libcurl.DLL Via GUP.EXE"
+  description: >-
+    The Notepad++ updater GUP.exe loads libcurl.dll from its own updater folder. SigmaHQ's "Potential DLL Sideloading
+    Of Libcurl.DLL Via GUP.EXE" (rule by Nasreddine Bencherchali (Nextron Systems)) excludes this in a filter_main
+    block; the filter below is that exclusion as full paths, for older rule versions and for rules built on the
+    same logic.
+  looks_like:
+  - T1574.001
+  seen_in: []
+  triggers:
+  - type: sigma
+    rule_id: e49b5745-1064-4ac1-9a2e-f687bc2dd37e
+    title: Potential DLL Sideloading Of Libcurl.DLL Via GUP.EXE
+  filters:
+  - logsource:
+      product: windows
+      category: image_load
+    targets:
+    - e49b5745-1064-4ac1-9a2e-f687bc2dd37e
+    selection:
+      Image:
+      - C:\Program Files\Notepad++\updater\GUP.exe
+      - C:\Program Files (x86)\Notepad++\updater\GUP.exe
+      ImageLoaded:
+      - C:\Program Files\Notepad++\updater\libcurl.dll
+      - C:\Program Files (x86)\Notepad++\updater\libcurl.dll
+  abuse_note: >-
+    The paths need administrator rights to write, so the filter holds against a standard user but not against an
+    attacker who already has admin rights. Attackers ship a renamed GUP.exe next to a malicious libcurl.dll in other
+    folders; keep alerting on GUP.exe or libcurl.dll anywhere else.
+created: &id001 2026-12-09
+modified: *id001

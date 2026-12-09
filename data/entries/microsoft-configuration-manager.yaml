@@ -1,0 +1,78 @@
+id: microsoft-configuration-manager
+name: Microsoft Configuration Manager client
+vendor: Microsoft
+category: endpoint-mgmt
+platforms: [windows]
+description: >
+  The Configuration Manager (SCCM / ConfigMgr) client runs PowerShell for compliance
+  settings and the Run Scripts feature, with the execution policy set to Bypass.
+references:
+  - https://learn.microsoft.com/en-us/mem/configmgr/apps/deploy-use/create-deploy-scripts
+  - https://learn.microsoft.com/en-us/mem/configmgr/compliance/understand/introduction-to-compliance-settings
+identifiers:
+  signers: ["Microsoft Corporation"]
+  paths: ['C:\Windows\CCM\CcmExec.exe']
+behaviors:
+  - id: compliance-script-via-wmiprvse
+    title: Compliance setting scripts run as PowerShell under WmiPrvSE.exe
+    description: >
+      Discovery and remediation scripts of configuration items are written to
+      C:\Windows\CCM\SystemTemp\ and started by the CI agent inside WmiPrvSE.exe, with
+      -ExecutionPolicy Bypass. That matches WMI lateral movement and policy tampering
+      detections.
+    looks_like: [T1047, T1059.001]
+    seen_in: [sysmon, crowdstrike]
+    triggers:
+      - type: sigma
+        rule_id: 692f0bec-83ba-4d04-af7e-e884a96059b6
+        title: Potential WMI Lateral Movement WmiPrvSE Spawned PowerShell
+      - type: sigma
+        rule_id: 87e3c4e8-a6a8-4ad9-bb4f-46e7ff99a180
+        title: Change PowerShell Policies to an Insecure Level
+      - type: sigma
+        rule_id: d21374ff-f574-44a7-9998-4a8c8bf33d7d
+        title: WmiPrvSE Spawned A Process
+    filters:
+      - logsource: {category: process_creation, product: windows}
+        targets:
+          - 692f0bec-83ba-4d04-af7e-e884a96059b6
+          - 87e3c4e8-a6a8-4ad9-bb4f-46e7ff99a180
+          - d21374ff-f574-44a7-9998-4a8c8bf33d7d
+        selection:
+          Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+          ParentImage: 'C:\Windows\System32\wbem\WmiPrvSE.exe'
+          CommandLine|contains: 'C:\Windows\CCM\SystemTemp\'
+        overrides:
+          cql: '!(event_platform=/^Win$/i #event_simpleName=/^ProcessRollup2$/i or #event_simpleName=/^SyntheticProcessRollup2$/i ImageFileName=/^\\Device\\HarddiskVolume.\\Windows\\System32\\WindowsPowerShell\\v1\.0\\powershell\.exe$/i ParentBaseFileName=/^WmiPrvSE\.exe$/i CommandLine=/C:\\Windows\\CCM\\SystemTemp\\/i)'
+    abuse_note: >
+      C:\Windows\CCM\SystemTemp\ is writable only by SYSTEM and administrators, but an
+      attacker with admin rights can drop a script there and launch it through WMI. Keep
+      alerting when the same tree runs as a user other than SYSTEM, and watch file writes
+      to that folder from processes other than the CCM client.
+  - id: run-scripts-from-ccmexec
+    title: Run Scripts feature starts PowerShell from CcmExec.exe
+    description: >
+      Scripts an admin pushes with Run Scripts are cached in C:\Windows\CCM\ScriptStore\
+      and started by CcmExec.exe with -ExecutionPolicy Bypass.
+    looks_like: [T1059.001]
+    seen_in: [sysmon, crowdstrike]
+    triggers:
+      - type: sigma
+        rule_id: 87e3c4e8-a6a8-4ad9-bb4f-46e7ff99a180
+        title: Change PowerShell Policies to an Insecure Level
+    filters:
+      - logsource: {category: process_creation, product: windows}
+        targets: [87e3c4e8-a6a8-4ad9-bb4f-46e7ff99a180]
+        selection:
+          Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+          ParentImage: 'C:\Windows\CCM\CcmExec.exe'
+          CommandLine|contains: 'C:\Windows\CCM\ScriptStore\'
+        overrides:
+          cql: '!(event_platform=/^Win$/i #event_simpleName=/^ProcessRollup2$/i or #event_simpleName=/^SyntheticProcessRollup2$/i ImageFileName=/^\\Device\\HarddiskVolume.\\Windows\\System32\\WindowsPowerShell\\v1\.0\\powershell\.exe$/i ParentBaseFileName=/^CcmExec\.exe$/i CommandLine=/C:\\Windows\\CCM\\ScriptStore\\/i)'
+    abuse_note: >
+      Whoever can approve and run scripts in the ConfigMgr console can run any code on
+      every client this way, so this filter trusts your ConfigMgr admins. Audit script
+      approvals on the site server (status messages 40800 to 40806) instead of muting
+      the endpoint side blindly.
+created: 2026-12-08
+modified: 2026-12-08

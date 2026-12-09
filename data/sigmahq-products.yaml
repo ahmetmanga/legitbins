@@ -1,0 +1,73 @@
+# SigmaHQ filter_optional_<name> -> atlas product. Curated by hand; names not listed are
+# reported as unmapped by `atlas mine-sigmahq` and produce no entry.
+avg: &avg {id: avg-antivirus, name: AVG Antivirus, vendor: Gen Digital, category: security-agent}
+AVG-avgtoolsvc: *avg
+avast: {id: avast-antivirus, name: Avast Antivirus, vendor: Gen Digital, category: security-agent}
+avira: {id: avira-antivirus, name: Avira Antivirus, vendor: Gen Digital, category: security-agent}
+aurora: {id: nextron-aurora, name: Aurora Agent, vendor: Nextron Systems, category: security-agent}
+azure-connected-machine-agent: {id: azure-arc-connected-machine-agent, name: Azure Arc Connected Machine agent, vendor: Microsoft, category: endpoint-mgmt}
+brave: {id: brave-browser, name: Brave Browser, vendor: Brave Software, category: browser}
+chrome: &chrome {id: google-chrome, name: Google Chrome, vendor: Google, category: browser}
+browsers-chrome: *chrome
+firefox: &firefox {id: mozilla-firefox, name: Mozilla Firefox, vendor: Mozilla, category: browser}
+browsers-firefox: *firefox
+edge: &edge {id: microsoft-edge, name: Microsoft Edge, vendor: Microsoft, category: browser}
+browsers-msedge: *edge
+ie: {id: internet-explorer, name: Internet Explorer, vendor: Microsoft, category: browser}
+chocolatey-installer: {id: chocolatey, name: Chocolatey, vendor: Chocolatey Software, category: dev-tool}
+citrix: {id: citrix-storefront, name: Citrix StoreFront, vendor: Citrix, category: remote-access}
+cutepdf: {id: cutepdf-writer, name: CutePDF Writer, vendor: Acro Software, category: other}
+cylance: {id: blackberry-cylance, name: CylancePROTECT, vendor: BlackBerry, category: security-agent}
+datev: {id: datev, name: DATEV (SQL Server instance), vendor: DATEV eG, category: other}
+dell: &dell {id: dell-update-service, name: Dell Update Service, vendor: Dell, category: oem-utility}
+dell-specifc: *dell
+dell-wldp: *dell
+docker: {id: docker-desktop, name: Docker Desktop, vendor: Docker, category: dev-tool}
+dropbox: &dropbox {id: dropbox, name: Dropbox, vendor: Dropbox, category: collaboration}
+dropbox-updater: *dropbox
+ec2launch: {id: aws-ec2launch, name: EC2Launch, vendor: Amazon Web Services, category: endpoint-mgmt}
+foxit: {id: foxit-pdf, name: Foxit PDF Reader and Editor, vendor: Foxit, category: other}
+git-windows: {id: git-for-windows, name: Git for Windows, vendor: Git for Windows project, category: dev-tool}
+hexnode: {id: hexnode-uem, name: Hexnode UEM agent, vendor: Hexnode, category: endpoint-mgmt}
+java: {id: oracle-java, name: Oracle Java (installer), vendor: Oracle, category: other}
+klite-codec: {id: k-lite-codec-pack, name: K-Lite Codec Pack, vendor: Codec Guide, category: other}
+manageengine: {id: manageengine, name: "ManageEngine (Endpoint Central, ADManager Plus)", vendor: Zoho, category: endpoint-mgmt}
+mbamservice: {id: malwarebytes, name: Malwarebytes, vendor: Malwarebytes, category: security-agent}
+msoffice: &office {id: microsoft-office, name: Microsoft 365 Apps (Office), vendor: Microsoft, category: collaboration}
+msoffice1: *office
+msoffice2: *office
+office-appvpolicy: *office
+officesetup: *office
+integrator: *office
+notepadplus-plus: {id: notepad-plus-plus, name: Notepad++, vendor: Notepad++ project, category: dev-tool}
+onedrive: {id: microsoft-onedrive, name: Microsoft OneDrive, vendor: Microsoft, category: collaboration}
+snipping-tool: {id: windows-snipping-tool, name: Snipping Tool, vendor: Microsoft, category: other}
+sophos: {id: sophos-endpoint, name: Sophos Endpoint, vendor: Sophos, category: security-agent}
+tsplus: {id: tsplus, name: TSplus Remote Access, vendor: TSplus, category: remote-access}
+vmtoolsd: {id: vmware-tools, name: VMware Tools, vendor: Broadcom, category: virtualization}
+wsl: {id: windows-subsystem-for-linux, name: Windows Subsystem for Linux, vendor: Microsoft, category: dev-tool}
+xerox-pjems: {id: xerox-print-experience, name: Xerox Print Experience, vendor: Xerox, category: oem-utility}
+jetbrains: {id: jetbrains-ides, name: JetBrains IDEs, vendor: JetBrains, category: dev-tool}
+# filter_main_<name> blocks (added 2026-12-09)
+chrome_appdata: *chrome
+firefox_appdata: *firefox
+legit_dropbox: *dropbox
+onenote: *office
+office_click_to_run: *office
+officeclicktorun: *office
+opera: {id: opera-browser, name: Opera, vendor: Opera Norway, category: browser}
+vivaldi: {id: vivaldi-browser, name: Vivaldi, vendor: Vivaldi Technologies, category: browser}
+maxthon: {id: maxthon-browser, name: Maxthon, vendor: Maxthon, category: browser}
+seamonkey: {id: seamonkey, name: SeaMonkey, vendor: SeaMonkey Project, category: browser}
+whale: {id: naver-whale, name: Naver Whale, vendor: Naver, category: browser}
+whaterfox: {id: waterfox, name: Waterfox, vendor: Waterfox, category: browser}
+falkon: {id: falkon-browser, name: Falkon, vendor: KDE, category: browser}
+midori: {id: midori-browser, name: Midori, vendor: Astian, category: browser}
+discord: {id: discord, name: Discord, vendor: Discord, category: collaboration}
+telegram: {id: telegram-desktop, name: Telegram Desktop, vendor: Telegram, category: collaboration}
+whatsapp: {id: whatsapp-desktop, name: WhatsApp Desktop, vendor: Meta, category: collaboration}
+mega: {id: megasync, name: MEGA Desktop App (MEGAsync), vendor: MEGA, category: collaboration}
+googledrive: {id: google-drive-desktop, name: Google Drive for desktop, vendor: Google, category: collaboration}
+notion: {id: notion, name: Notion, vendor: Notion Labs, category: collaboration}
+prtg: {id: paessler-prtg, name: PRTG Network Monitor, vendor: Paessler, category: monitoring}
+python: {id: python, name: Python (python.org installer), vendor: Python Software Foundation, category: dev-tool}

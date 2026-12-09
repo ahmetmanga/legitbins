@@ -1,0 +1,83 @@
+id: tsplus
+name: TSplus Remote Access
+vendor: TSplus
+category: remote-access
+platforms:
+- windows
+description: >-
+  TSplus Remote Access (TSplus). The behaviors below are documented as known false positives in SigmaHQ rules; each
+  filter is the rule's own exclusion, rewritten as full paths and checked for strength.
+references:
+- >-
+  https://github.com/SigmaHQ/sigma/blob/r2026-07-01/rules/windows/network_connection/net_connection_win_rdp_outbound_over_non_standard_tools.yml
+- >-
+  https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/privilege_escalation_unusual_printspooler_childprocess.toml
+behaviors:
+- id: outbound-rdp-connections-over-non-standard-tools
+  title: Trips "Outbound RDP Connections Over Non-Standard Tools"
+  description: >-
+    SigmaHQ lists TSplus Remote Access as a known false positive of "Outbound RDP Connections Over Non-Standard
+    Tools" (rule by Markus Neis) and excludes it in the rule. The filter below is that exclusion as full paths,
+    for older rule versions and for SIEM or EDR rules built on the same logic.
+  looks_like:
+  - T1021.001
+  seen_in:
+  - sysmon
+  triggers:
+  - type: sigma
+    rule_id: ed74fe75-7594-4b4b-ae38-e38e3fd2eb23
+    title: Outbound RDP Connections Over Non-Standard Tools
+  filters:
+  - logsource:
+      category: network_connection
+      product: windows
+    targets:
+    - ed74fe75-7594-4b4b-ae38-e38e3fd2eb23
+    selection:
+      Image:
+      - C:\Program Files\TSplus\Java\bin\HTML5service.exe
+      - C:\Program Files (x86)\TSplus\Java\bin\HTML5service.exe
+      DestinationPort: 3389
+      Initiated: 'true'
+    unsupported:
+      cql: >-
+        Automatic conversion is not possible: cql: Only file name of image is available in CrowdStrike Query Language
+        events.
+  abuse_note: >-
+    The path in this filter needs administrator rights to write, so it holds against a standard user but not against
+    an attacker who already has admin rights. Keep alerting on unsigned modules loaded by this binary and on "Outbound
+    RDP Connections Over Non-Standard Tools" activity from any other path.
+- id: spooler-child-process
+  title: Print spooler starts the Universal Printer helper as SYSTEM
+  description: >-
+    TSplus Universal Printer ships its own CPWriter2.exe; spoolsv.exe starts it as SYSTEM when a user
+    prints. Elastic lists TSplus Universal Printer as known benign in its rule "Unusual Print Spooler Child Process"
+    and excludes it by path. SigmaHQ has no equivalent rule; the filter is for Elastic Defend and for rules built
+    on the same logic.
+  looks_like:
+  - T1068
+  triggers:
+  - type: elastic
+    rule_id: ee5300a7-7e31-4a72-a258-250abb8b3aa1
+    title: Unusual Print Spooler Child Process
+    url: >-
+      https://github.com/elastic/detection-rules/blob/e392f0a59cbaa589478fc07d19678ba6e6871203/rules/windows/privilege_escalation_unusual_printspooler_childprocess.toml
+  filters:
+  - logsource:
+      product: windows
+      category: process_creation
+    targets: []
+    selection:
+      ParentImage: C:\Windows\System32\spoolsv.exe
+      Image: C:\Program Files (x86)\TSplus\UniversalPrinter\CPWriter2.exe
+    unsupported:
+      cql: >-
+        Falcon events carry only the parent's file name, not its full path, so this filter cannot be expressed without
+        weakening it.
+  abuse_note: >-
+    The path needs administrator rights to write, so it holds against a standard user but not against an attacker
+    who already has admin rights. Spooler exploits end in a SYSTEM child of spoolsv.exe; keep alerting on every
+    other child.
+  seen_in: []
+created: 2026-12-08
+modified: 2026-12-09
